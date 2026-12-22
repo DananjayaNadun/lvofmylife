@@ -1,0 +1,300 @@
+/**
+ * Shared Navigation, Soundscape Synthesizer, Chapter Progress, and Creator Mode
+ */
+(function () {
+  const PAGES = [
+    { id: "home", href: "index.html", label: "Midnight Hub" },
+    { id: "fireworks", href: "fireworks.html", label: "I. Fireworks" },
+    { id: "garden", href: "garden.html", label: "II. Garden" },
+    { id: "bouquet", href: "bouquet.html", label: "III. Bouquet" },
+    { id: "lanterns", href: "lanterns.html", label: "IV. Wishes" }
+  ];
+
+  let audioCtx = null;
+  let musicRunning = false;
+  let musicTimer = null;
+
+  function showToast(msg) {
+    let toast = document.querySelector(".ny-toast");
+    if (!toast) {
+      toast = document.createElement("div");
+      toast.className = "ny-toast";
+      document.body.appendChild(toast);
+    }
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toast._tid);
+    toast._tid = setTimeout(() => toast.classList.remove("show"), 2600);
+  }
+
+  // Gentle procedural music-box & warm pad synthesizer (100% offline/no external MP3s)
+  function startMusic(btn) {
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) {
+      showToast("Audio not supported in this browser");
+      return;
+    }
+    if (!audioCtx) audioCtx = new AudioContext();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    musicRunning = true;
+    btn.classList.add("playing");
+    btn.innerHTML = "♪ Music On";
+
+    // Warm romantic pentatonic progression (C maj9 -> Am9 -> F maj7 -> G6)
+    const chords = [
+      [261.63, 329.63, 392.0, 493.88, 587.33],
+      [220.0, 261.63, 329.63, 392.0, 493.88],
+      [174.61, 261.63, 329.63, 440.0, 523.25],
+      [196.0, 293.66, 392.0, 493.88, 587.33]
+    ];
+    let step = 0;
+
+    function playNote(freq, delay, dur, gainVal) {
+      if (!audioCtx || !musicRunning) return;
+      const now = audioCtx.currentTime + delay;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.05);
+    }
+
+    function tick() {
+      if (!musicRunning) return;
+      const chord = chords[step % chords.length];
+      chord.forEach((f, idx) => {
+        playNote(f, idx * 0.28, 3.2, 0.022);
+      });
+      // Sparkle melody note
+      const hi = chord[Math.floor(Math.random() * chord.length)] * 2;
+      playNote(hi, 1.35, 2.4, 0.014);
+      step++;
+      musicTimer = setTimeout(tick, 3200);
+    }
+    tick();
+  }
+
+  function stopMusic(btn) {
+    musicRunning = false;
+    clearTimeout(musicTimer);
+    if (btn) {
+      btn.classList.remove("playing");
+      btn.innerHTML = "♪ Sound";
+    }
+  }
+
+  function buildNav(currentPageId, visitedMap) {
+    const nav = document.createElement("nav");
+    nav.className = "ny-nav";
+    nav.setAttribute("aria-label", "Chapters");
+
+    const brand = document.createElement("a");
+    brand.href = "index.html";
+    brand.className = "ny-brand";
+    brand.innerHTML = `<span class="ny-brand-dot"></span><span class="brand-label">2027</span>`;
+    nav.appendChild(brand);
+
+    const linksWrap = document.createElement("div");
+    linksWrap.className = "ny-nav-links";
+    PAGES.forEach((p) => {
+      const a = document.createElement("a");
+      a.href = p.href;
+      a.className = "ny-nav-link";
+      if (p.id === currentPageId) a.classList.add("active");
+      if (visitedMap[p.id]) a.classList.add("is-visited");
+      a.innerHTML = `<span>${p.label}</span><span class="visited-dot" title="Visited"></span>`;
+      linksWrap.appendChild(a);
+    });
+    nav.appendChild(linksWrap);
+
+    const actions = document.createElement("div");
+    actions.className = "ny-nav-actions";
+
+    const soundBtn = document.createElement("button");
+    soundBtn.type = "button";
+    soundBtn.className = "ny-icon-btn";
+    soundBtn.innerHTML = "♪ Sound";
+    soundBtn.title = "Toggle ambient New Year music";
+    soundBtn.addEventListener("click", () => {
+      if (musicRunning) stopMusic(soundBtn);
+      else startMusic(soundBtn);
+    });
+
+    const editBtn = document.createElement("button");
+    editBtn.type = "button";
+    editBtn.className = "ny-icon-btn";
+    editBtn.innerHTML = "✎ Edit";
+    editBtn.title = "Personalize names, letter & share link";
+    editBtn.addEventListener("click", () => openCustomizeModal());
+
+    actions.appendChild(soundBtn);
+    actions.appendChild(editBtn);
+    nav.appendChild(actions);
+
+    document.body.prepend(nav);
+  }
+
+  async function openCustomizeModal() {
+    let backdrop = document.getElementById("nyCustomizeBackdrop");
+    if (!backdrop) {
+      backdrop = document.createElement("div");
+      backdrop.id = "nyCustomizeBackdrop";
+      backdrop.className = "ny-modal-backdrop";
+      backdrop.innerHTML = `
+        <div class="ny-modal" role="dialog" aria-modal="true" aria-label="Customize 2027 Gift">
+          <h2>Personalize Your 2027 Gift</h2>
+          <p class="ny-modal-lead">
+            Saved in your browser's Chrome IndexedDB. Use <strong>Copy Shareable Link</strong> after saving to send your personalized version directly to her, or <strong>Download config.js</strong> to bake it into Vercel permanently.
+          </p>
+          <div class="ny-modal-grid">
+            <div class="ny-field">
+              <label for="cfgHerName">Her Name</label>
+              <input id="cfgHerName" type="text" placeholder="e.g., Emma" />
+            </div>
+            <div class="ny-field">
+              <label for="cfgYourName">Your Name (Sign-off)</label>
+              <input id="cfgYourName" type="text" placeholder="e.g., Alex" />
+            </div>
+          </div>
+          <div class="ny-field">
+            <label for="cfgHeroTitle">Main Midnight Headline</label>
+            <input id="cfgHeroTitle" type="text" />
+          </div>
+          <div class="ny-field">
+            <label for="cfgLetterBody">Love Letter Paragraphs (separate paragraphs with a blank line)</label>
+            <textarea id="cfgLetterBody" rows="5"></textarea>
+          </div>
+          <div class="ny-modal-grid">
+            <div class="ny-field">
+              <label for="cfgSkyMsg">Garden Firefly Sky Text (Page II)</label>
+              <input id="cfgSkyMsg" type="text" placeholder="for you" />
+            </div>
+            <div class="ny-field">
+              <label for="cfgBouquetTitle">Bouquet Ribbon Card Title (Page III)</label>
+              <input id="cfgBouquetTitle" type="text" />
+            </div>
+          </div>
+          <div class="ny-field">
+            <label for="cfgBouquetMsg">Bouquet Ribbon Card Message (Page III)</label>
+            <textarea id="cfgBouquetMsg" rows="2"></textarea>
+          </div>
+          <div class="ny-modal-actions">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-primary" id="cfgSaveBtn">Save Changes</button>
+              <button type="button" class="btn-ghost" id="cfgShareBtn">Copy Shareable Link</button>
+              <button type="button" class="btn-ghost" id="cfgExportBtn">Download config.js</button>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="btn-ghost" id="cfgResetBtn">Reset</button>
+              <button type="button" class="btn-ghost" id="cfgCloseBtn">Close</button>
+            </div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(backdrop);
+
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) backdrop.classList.remove("open");
+      });
+      backdrop.querySelector("#cfgCloseBtn").addEventListener("click", () => {
+        backdrop.classList.remove("open");
+      });
+
+      backdrop.querySelector("#cfgSaveBtn").addEventListener("click", async () => {
+        const current = await window.NYDB.getConfig();
+        const updated = collectModalValues(current);
+        await window.NYDB.saveConfig(updated);
+        window.dispatchEvent(new CustomEvent("ny-config-updated", { detail: updated }));
+        showToast("Saved to browser database!");
+        backdrop.classList.remove("open");
+      });
+
+      backdrop.querySelector("#cfgShareBtn").addEventListener("click", async () => {
+        const current = await window.NYDB.getConfig();
+        const updated = collectModalValues(current);
+        await window.NYDB.saveConfig(updated);
+        window.dispatchEvent(new CustomEvent("ny-config-updated", { detail: updated }));
+        const link = window.NYDB.encodeShareLink(updated);
+        try {
+          await navigator.clipboard.writeText(link);
+          showToast("Personalized link copied to clipboard!");
+        } catch {
+          prompt("Copy this personalized link for her:", link);
+        }
+      });
+
+      backdrop.querySelector("#cfgExportBtn").addEventListener("click", async () => {
+        const current = await window.NYDB.getConfig();
+        const updated = collectModalValues(current);
+        const content = `window.NY_DEFAULT_CONFIG = ${JSON.stringify(updated, null, 2)};\n`;
+        const blob = new Blob([content], { type: "application/javascript" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "config.js";
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showToast("Downloaded config.js — replace js/config.js before deploying!");
+      });
+
+      backdrop.querySelector("#cfgResetBtn").addEventListener("click", async () => {
+        const def = await window.NYDB.resetConfig();
+        populateModal(def);
+        window.dispatchEvent(new CustomEvent("ny-config-updated", { detail: def }));
+        showToast("Reset to default template");
+      });
+    }
+
+    const cfg = await window.NYDB.getConfig();
+    populateModal(cfg);
+    backdrop.classList.add("open");
+  }
+
+  function populateModal(cfg) {
+    document.getElementById("cfgHerName").value = cfg.herName || "";
+    document.getElementById("cfgYourName").value = cfg.yourName || "";
+    document.getElementById("cfgHeroTitle").value = cfg.heroTitle || "";
+    document.getElementById("cfgLetterBody").value = (cfg.loveLetterBody || []).join("\n\n");
+    document.getElementById("cfgSkyMsg").value = cfg.gardenSkyMessage || "for you";
+    document.getElementById("cfgBouquetTitle").value = cfg.bouquetTagTitle || "";
+    document.getElementById("cfgBouquetMsg").value = cfg.bouquetTagMessage || "";
+  }
+
+  function collectModalValues(base) {
+    const rawParas = document.getElementById("cfgLetterBody").value
+      .split(/\n\s*\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    return Object.assign({}, base, {
+      herName: document.getElementById("cfgHerName").value.trim() || "My Love",
+      yourName: document.getElementById("cfgYourName").value.trim() || "Yours Forever",
+      heroTitle: document.getElementById("cfgHeroTitle").value.trim() || "Happy New Year 2027",
+      loveLetterBody: rawParas.length ? rawParas : base.loveLetterBody,
+      gardenSkyMessage: document.getElementById("cfgSkyMsg").value.trim() || "for you",
+      bouquetTagTitle: document.getElementById("cfgBouquetTitle").value.trim() || base.bouquetTagTitle,
+      bouquetTagMessage: document.getElementById("cfgBouquetMsg").value.trim() || base.bouquetTagMessage
+    });
+  }
+
+  async function initShared(pageId) {
+    if (window.NYDB) {
+      await window.NYDB.markVisited(pageId);
+      const visited = await window.NYDB.getVisited();
+      buildNav(pageId, visited);
+      return await window.NYDB.getConfig();
+    }
+    buildNav(pageId, {});
+    return window.NY_DEFAULT_CONFIG || {};
+  }
+
+  window.NYShared = {
+    initShared,
+    showToast,
+    openCustomizeModal
+  };
+})();

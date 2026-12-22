@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chapter IV — 2027 Sky Lanterns &amp; Wishes</title>
+  <link rel="stylesheet" href="css/shared.css" />
+  <style>
+    body {
+      overflow: hidden;
+    }
+
+    #lanternCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 0;
+    }
+
+    .lantern-stage {
+      position: fixed;
+      inset: 0;
+      z-index: 15;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 80px 18px 104px;
+    }
+
+    .wish-composer {
+      pointer-events: auto;
+      position: relative;
+      width: min(680px, 100%);
+      padding: 20px 24px;
+      margin-top: 44px;
+      background: linear-gradient(180deg, rgba(16, 40, 62, 0.78) 0%, rgba(10, 24, 42, 0.84) 100%);
+      border: 1.5px solid rgba(175, 228, 255, 0.45);
+      box-shadow:
+        0 20px 55px rgba(0, 0, 0, 0.6),
+        inset 0 1px 18px rgba(175, 232, 255, 0.22),
+        0 0 28px rgba(110, 200, 255, 0.16);
+      overflow: visible;
+    }
+
+    #icePondCanvas {
+      position: absolute;
+      left: 0;
+      top: -86px;
+      width: 100%;
+      height: calc(100% + 86px);
+      pointer-events: none;
+      z-index: 4;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .wish-composer-inner {
+      position: relative;
+      z-index: 2;
+    }
+
+    .wish-composer h1 {
+      margin: 0 0 4px;
+      font-family: var(--font-display);
+      font-size: 1.7rem;
+      color: #e9f7ff;
+      text-shadow: 0 2px 14px rgba(120, 210, 255, 0.35);
+    }
+
+    .wish-composer p {
+      margin: 0 0 14px;
+      font-size: 0.84rem;
+      color: rgba(218, 239, 255, 0.82);
+    }
+
+    .wish-form {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .wish-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .wish-input {
+      flex: 1 1 220px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(175, 226, 255, 0.24);
+      background: rgba(8, 20, 36, 0.56);
+      backdrop-filter: blur(6px);
+      color: var(--text-main);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .wish-input:focus {
+      border-color: #9be2ff;
+      box-shadow: 0 0 14px rgba(125, 215, 255, 0.22);
+    }
+
+    .color-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .color-dot {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      transition: transform 0.2s, border-color 0.2s;
+    }
+
+    .color-dot.selected {
+      transform: scale(1.18);
+      border-color: #ffffff;
+    }
+
+    .capsule-drawer {
+      pointer-events: auto;
+      position: fixed;
+      right: 18px;
+      top: 82px;
+      bottom: 96px;
+      width: min(320px, calc(100vw - 36px));
+      padding: 18px;
+      display: none;
+      flex-direction: column;
+      z-index: 40;
+    }
+
+    .capsule-drawer.open {
+      display: flex;
+    }
+
+    .capsule-drawer h2 {
+      margin: 0 0 10px;
+      font-family: var(--font-display);
+      font-size: 1.35rem;
+      color: var(--gold);
+    }
+
+    .capsule-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding-right: 4px;
+    }
+
+    .capsule-item {
+      padding: 11px 12px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.84rem;
+      line-height: 1.45;
+      position: relative;
+    }
+
+    .capsule-meta {
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .capsule-del {
+      background: none;
+      border: none;
+      color: rgba(255, 160, 160, 0.75);
+      cursor: pointer;
+      font-size: 0.74rem;
+      padding: 2px 6px;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="lanternCanvas"></canvas>
+
+  <div class="lantern-stage">
+    <div class="glass-card wish-composer" id="wishComposer">
+      <canvas id="icePondCanvas"></canvas>
+      <div class="wish-composer-inner">
+        <h1 id="lanternsTitle">2027 Wishes &amp; Time Capsule</h1>
+        <p id="lanternsSubtitle">Write a wish for our 2027 and release a lantern into the night sky. Saved safely in your browser.</p>
+        <form class="wish-form" id="wishForm">
+          <div class="wish-row">
+            <input class="wish-input" id="wishText" type="text" maxlength="90" placeholder="Write a 2027 wish, dream, or promise..." required />
+          </div>
+          <div class="wish-row" style="align-items:center;justify-content:space-between;">
+            <input class="wish-input" id="wishAuthor" type="text" maxlength="28" placeholder="Your name (optional)" style="max-width:190px;" />
+            <div class="color-pills" role="group" aria-label="Lantern glow color">
+              <button type="button" class="color-dot selected" data-color="gold" style="background:#ffcf70;" title="Warm Gold"></button>
+              <button type="button" class="color-dot" data-color="rose" style="background:#ff8cb8;" title="Blush Rose"></button>
+              <button type="button" class="color-dot" data-color="violet" style="background:#c49bff;" title="Twilight Lavender"></button>
+              <button type="button" class="color-dot" data-color="cyan" style="background:#7ce4ff;" title="Starlight Blue"></button>
+            </div>
+            <button type="submit" class="btn-primary" style="padding:10px 18px;font-size:0.86rem;">Release Lantern ✨</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <aside class="glass-card capsule-drawer" id="capsuleDrawer">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+      <h2 style="margin:0;">Saved Wishes</h2>
+      <button type="button" class="hud-pill" id="closeCapsuleBtn">Close</button>
+    </div>
+    <div class="capsule-list" id="capsuleList"></div>
+  </aside>
+
+  <div class="chapter-hud">
+    <div class="chapter-hud-info">
+      <div class="chapter-hud-eyebrow">Chapter IV · Browser Time Capsule</div>
+      <div class="chapter-hud-title">Sky Lanterns for 2027</div>
+      <div class="chapter-hud-sub" id="wishCountLabel">Loading saved wishes...</div>
+    </div>
+    <div class="chapter-hud-controls">
+      <button type="button" class="hud-pill" id="toggleCapsuleBtn">📜 View Saved Wishes</button>
+      <a href="bouquet.html" class="hud-pill">← Bouquet</a>
+      <a href="index.html" class="hud-pill primary">Back to Midnight Hub →</a>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/shared.js"></script>
+  <script>
+    (async function () {
+      const cfg = await window.NYShared.initShared("lanterns");
+      document.getElementById("lanternsTitle").textContent = cfg.lanternsTitle || "2027 Wishes & Time Capsule";
+      document.getElementById("lanternsSubtitle").textContent = cfg.lanternsSubtitle || "";
+
+      const PALETTES = {
+        gold: { core: "#fff3c4", body: "#ffaa44", glow: "rgba(255, 190, 90, 0.45)" },
+        rose: { core: "#ffe4f0", body: "#ff74a8", glow: "rgba(255, 118, 174, 0.45)" },
+        violet: { core: "#f0e4ff", body: "#b384ff", glow: "rgba(179, 132, 255, 0.45)" },
+        cyan: { core: "#e0f9ff", body: "#5fd3ff", glow: "rgba(95, 211, 255, 0.45)" }
+      };
+
+      let selectedColor = "gold";
+      document.querySelectorAll(".color-dot").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll(".color-dot").forEach((b) => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          selectedColor = btn.dataset.color;
+        });
+      });
+
+      const canvas = document.getElementById("lanternCanvas");
+      const ctx = canvas.getContext("2d");
+      let W = 0, H = 0;
+
+      function resize() {
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+        canvas.width = W * dpr;
+        canvas.height = H * dpr;
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      const stars = Array.from({ length: 160 }, () => ({
+        x: Math.random(),
+        y: Math.random() * 0.72,
+        r: 0.5 + Math.random() * 1.4,
+        phase: Math.random() * Math.PI * 2
+      }));
+
+      const skyLanterns = [];
+      function spawnLantern(wish, startLow = false) {
+        skyLanterns.push({
+          text: wish.text,
+          author: wish.author,
+          color: wish.color || "gold",
+          x: W * (0.12 + Math.random() * 0.76),
+          y: startLow ? H * 0.82 : H * (0.15 + Math.random() * 0.65),
+          vy: 18 + Math.random() * 18,
+          swayPhase: Math.random() * Math.PI * 2,
+          scale: 0.78 + Math.random() * 0.45,
+          showLabel: startLow || Math.random() < 0.65
+        });
+      }
+
+      // Seed romantic default wishes if DB is empty
+      let wishes = await window.NYDB.getWishes();
+      if (wishes.length === 0) {
+        await window.NYDB.addWish("More midnight laughs & late-night drives in 2027", cfg.yourName || "Me", "gold");
+        await window.NYDB.addWish("Every dream you carry this year comes true", cfg.yourName || "Me", "rose");
+        await window.NYDB.addWish("Happy New Year 2027, my favorite human", cfg.herName || "Us", "violet");
+        wishes = await window.NYDB.getWishes();
+      }
+      wishes.slice(0, 14).forEach((w) => spawnLantern(w, false));
+
+      function renderDrawer() {
+        document.getElementById("wishCountLabel").textContent = `${wishes.length} wish${wishes.length === 1 ? "" : "es"} stored in Chrome IndexedDB`;
+        const list = document.getElementById("capsuleList");
+        list.innerHTML = "";
+        if (!wishes.length) {
+          list.innerHTML = `<p style="color:var(--text-muted);font-size:0.84rem;">No wishes yet. Release your first sky lantern!</p>`;
+          return;
+        }
+        wishes.forEach((w) => {
+          const item = document.createElement("div");
+          item.className = "capsule-item";
+          const pal = PALETTES[w.color] || PALETTES.gold;
+          item.style.borderLeft = `3px solid ${pal.body}`;
+          const dateStr = new Date(w.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+          item.innerHTML = `
+            <div>“${w.text.replace(/</g, "&lt;")}”</div>
+            <div class="capsule-meta">
+              <span>— ${w.author.replace(/</g, "&lt;")} · ${dateStr}</span>
+              <button type="button" class="capsule-del" data-id="${w.id}">Remove</button>
+            </div>
+          `;
+          item.querySelector(".capsule-del").addEventListener("click", async () => {
+            await window.NYDB.deleteWish(w.id);
+            wishes = await window.NYDB.getWishes();
+            renderDrawer();
+          });
+          list.appendChild(item);
+        });
+      }
+      renderDrawer();
+
+      document.getElementById("wishForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const textEl = document.getElementById("wishText");
+        const authorEl = document.getElementById("wishAuthor");
+        const text = textEl.value.trim();
+        if (!text) return;
+        const saved = await window.NYDB.addWish(text, authorEl.value.trim() || cfg.herName || "Us", selectedColor);
+        wishes = await window.NYDB.getWishes();
+        renderDrawer();
+        spawnLantern(saved, true);
+        textEl.value = "";
+        window.NYShared.showToast("Lantern released & saved to 2027 Time Capsule!");
+      });
+
+      const drawer = document.getElementById("capsuleDrawer");
+      document.getElementById("toggleCapsuleBtn").addEventListener("click", () => drawer.classList.toggle("open"));
+      document.getElementById("closeCapsuleBtn").addEventListener("click", () => drawer.classList.remove("open"));
+
+      let last = performance.now();
+      function draw(now) {
+        const dt = Math.min(0.05, (now - last) * 0.001);
+        last = now;
+        const sec = now * 0.001;
+        const horizonY = H * 0.76;
+
+        // Night sky
+        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+        sky.addColorStop(0, "#040714");
+        sky.addColorStop(0.65, "#0d1330");
+        sky.addColorStop(1, "#1e1633");
+        ctx.fillStyle = sky;
+        ctx.fillRect(0, 0, W, horizonY);
+
+        // Lake water
+        const lake = ctx.createLinearGradient(0, horizonY, 0, H);
+        lake.addColorStop(0, "#14122b");
+        lake.addColorStop(1, "#050711");
+        ctx.fillStyle = lake;
+        ctx.fillRect(0, horizonY, W, H - horizonY);
+
+        // Stars
+        for (const st of stars) {
+          const a = 0.3 + 0.65 * (0.5 + 0.5 * Math.sin(sec * 1.4 + st.phase));
+          ctx.fillStyle = `rgba(255,245,230,${a})`;
+          ctx.beginPath();
+          ctx.arc(st.x * W, st.y * H, st.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Distant mountain silhouette
+        ctx.fillStyle = "#080b19";
+        ctx.beginPath();
+        ctx.moveTo(0, horizonY);
+        for (let x = 0; x <= W; x += 40) {
+          const mh = Math.sin(x * 0.005) * 18 + Math.cos(x * 0.013) * 10;
+          ctx.lineTo(x, horizonY - 12 - mh);
+        }
+        ctx.lineTo(W, horizonY);
+        ctx.closePath();
+        ctx.fill();
+
+        // Update & draw lanterns + lake reflections
+        for (const l of skyLanterns) {
+          l.y -= l.vy * dt;
+          l.x += Math.sin(sec * 0.8 + l.swayPhase) * 14 * dt;
+          if (l.y < -60) {
+            l.y = horizonY + 30;
+            l.x = W * (0.12 + Math.random() * 0.76);
+          }
+
+          const pal = PALETTES[l.color] || PALETTES.gold;
+          const sc = l.scale;
+          const flicker = 0.92 + 0.08 * Math.sin(sec * 9 + l.swayPhase);
+
+          // Glow halo
+          const halo = ctx.createRadialGradient(l.x, l.y, 2, l.x, l.y, 44 * sc * flicker);
+          halo.addColorStop(0, pal.glow);
+          halo.addColorStop(1, "transparent");
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(l.x, l.y, 44 * sc * flicker, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Lantern paper body
+          ctx.save();
+          ctx.translate(l.x, l.y);
+          ctx.scale(sc, sc);
+          const lg = ctx.createLinearGradient(0, -16, 0, 14);
+          lg.addColorStop(0, pal.body);
+          lg.addColorStop(1, pal.core);
+          ctx.fillStyle = lg;
+          ctx.beginPath();
+          ctx.moveTo(-11, -14);
+          ctx.quadraticCurveTo(0, -19, 11, -14);
+          ctx.lineTo(8, 12);
+          ctx.lineTo(-8, 12);
+          ctx.closePath();
+          ctx.fill();
+
+          // Inner flame
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath();
+          ctx.arc(0, 9, 2.6 * flicker, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          // Wish caption floating softly beside lantern
+          if (l.showLabel && l.y < horizonY - 20 && l.y > 70) {
+            ctx.font = "500 12px 'Plus Jakarta Sans', sans-serif";
+            ctx.fillStyle = "rgba(255, 244, 224, 0.72)";
+            ctx.textAlign = "center";
+            const short = l.text.length > 36 ? l.text.slice(0, 34) + "…" : l.text;
+            ctx.fillText(short, l.x, l.y + 28 * sc);
+          }
+
+          // Water reflection
+          const ry = horizonY + (horizonY - l.y) * 0.42;
+          if (ry > horizonY && ry < H) {
+            const rx = l.x + Math.sin(sec * 3 + ry * 0.1) * 4;
+            const rg = ctx.createRadialGradient(rx, ry, 1, rx, ry, 24 * sc);
+            rg.addColorStop(0, pal.glow);
+            rg.addColorStop(1, "transparent");
+            ctx.fillStyle = rg;
+            ctx.beginPath();
+            ctx.ellipse(rx, ry, 16 * sc, 5 * sc, 0, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        requestAnimationFrame(draw);
+      }
+      requestAnimationFrame(draw);
+
+      // =========================================================================
+      //  Nano Banana Winter Pond & Pixel-Art Skaters / Kite Flyers / Cozy Scene
+      // =========================================================================
+      (function initWinterPondAnimation() {
+        const box = document.getElementById("wishComposer");
+        const pCanvas = document.getElementById("icePondCanvas");
+        if (!box || !pCanvas) return;
+        const pCtx = pCanvas.getContext("2d");
+        const iceCanvas = document.createElement("canvas");
+        const iCtx = iceCanvas.getContext("2d");
+        const TRAIL_LIFETIME = 1.0; // Each track mark fades away completely after 1 second
+        const skateTrails = [];
+
+        const TOP_BLEED = 86;
+        const PX = 2; // Crisp pixel-art block size
+        let BW = 0, BH = 0, CW = 0, CH = 0;
+
+        function pxRect(c, x, y, w, h, col) {
+          c.fillStyle = col;
+          c.fillRect(Math.round(x) * PX, Math.round(y) * PX, w * PX, h * PX);
+        }
+
+        function pxLine(c, x0, y0, x1, y1, col) {
+          c.fillStyle = col;
+          let ix0 = Math.round(x0), iy0 = Math.round(y0);
+          const ix1 = Math.round(x1), iy1 = Math.round(y1);
+          const dx = Math.abs(ix1 - ix0), sx = ix0 < ix1 ? 1 : -1;
+          const dy = -Math.abs(iy1 - iy0), sy = iy0 < iy1 ? 1 : -1;
+          let err = dx + dy;
+          while (true) {
+            c.fillRect(ix0 * PX, iy0 * PX, PX, PX);
+            if (ix0 === ix1 && iy0 === iy1) break;
+            const e2 = 2 * err;
+            if (e2 >= dy) { err += dy; ix0 += sx; }
+            if (e2 <= dx) { err += dx; iy0 += sy; }
+          }
+        }
+
+        // Static frosted ice texture: cracks, air bubbles, frosty corner crystals
+        function buildIceLayer() {
+          iCtx.clearRect(0, 0, CW, CH);
+          const topY = TOP_BLEED;
+          const gw = Math.floor(CW / PX);
+          const gh = Math.floor(CH / PX);
+          const gTop = Math.floor(topY / PX);
+
+          // Rounded clip inside the box area
+          iCtx.save();
+          iCtx.beginPath();
+          iCtx.roundRect(1, topY + 1, BW - 2, BH - 2, 20);
+          iCtx.clip();
+
+          // Soft icy mist bands
+          const mist1 = iCtx.createRadialGradient(BW * 0.22, topY + BH * 0.3, 10, BW * 0.22, topY + BH * 0.3, BW * 0.45);
+          mist1.addColorStop(0, "rgba(155, 220, 255, 0.14)");
+          mist1.addColorStop(1, "transparent");
+          iCtx.fillStyle = mist1;
+          iCtx.fillRect(0, topY, BW, BH);
+
+          const mist2 = iCtx.createRadialGradient(BW * 0.82, topY + BH * 0.2, 8, BW * 0.82, topY + BH * 0.2, BW * 0.35);
+          mist2.addColorStop(0, "rgba(180, 235, 255, 0.16)");
+          mist2.addColorStop(1, "transparent");
+          iCtx.fillStyle = mist2;
+          iCtx.fillRect(0, topY, BW, BH);
+
+          // Pixel ice cracks (matching the jagged white-blue cracks in the recording)
+          const cracks = [
+            [[0.58, 0.04], [0.60, 0.24], [0.62, 0.42]],
+            [[0.82, 0.28], [0.91, 0.16], [0.98, 0.06]],
+            [[0.86, 0.22], [0.95, 0.25], [1.0, 0.24]],
+            [[0.31, 0.72], [0.33, 0.94]],
+            [[0.02, 0.76], [0.09, 0.86], [0.14, 0.96]]
+          ];
+          cracks.forEach((chain) => {
+            for (let k = 0; k < chain.length - 1; k++) {
+              const p0 = chain[k], p1 = chain[k + 1];
+              pxLine(
+                iCtx,
+                p0[0] * gw, gTop + p0[1] * (gh - gTop),
+                p1[0] * gw, gTop + p1[1] * (gh - gTop),
+                "rgba(205, 238, 255, 0.42)"
+              );
+            }
+          });
+
+          // Trapped air bubbles under the ice
+          for (let b = 0; b < 34; b++) {
+            const bx = (0.56 + Math.sin(b * 12.7) * 0.12 + (b % 5) * 0.015) * gw;
+            const by = gTop + (0.08 + ((b * 0.19) % 0.34)) * (gh - gTop);
+            const r = b % 4 === 0 ? 2 : 1;
+            iCtx.fillStyle = b % 2 === 0 ? "rgba(210, 242, 255, 0.34)" : "rgba(140, 205, 245, 0.24)";
+            iCtx.fillRect(Math.round(bx) * PX, Math.round(by) * PX, r * PX, r * PX);
+          }
+
+          // Top-right & top-left frosted web crystals
+          for (let c = 0; c < 8; c++) {
+            const ang = (c / 7) * (Math.PI * 0.5);
+            pxLine(iCtx, gw - 2, gTop + 2, gw - 2 - Math.cos(ang) * 16, gTop + 2 + Math.sin(ang) * 16, "rgba(215, 244, 255, 0.22)");
+            pxLine(iCtx, 2, gTop + 2, 2 + Math.cos(ang) * 14, gTop + 2 + Math.sin(ang) * 14, "rgba(215, 244, 255, 0.18)");
+          }
+          iCtx.restore();
+        }
+
+        function resizePond() {
+          const rect = box.getBoundingClientRect();
+          BW = Math.max(260, Math.round(rect.width));
+          BH = Math.max(140, Math.round(rect.height));
+          CW = BW;
+          CH = BH + TOP_BLEED;
+          pCanvas.width = CW;
+          pCanvas.height = CH;
+          iceCanvas.width = CW;
+          iceCanvas.height = CH;
+          buildIceLayer();
+        }
+
+        resizePond();
+        window.addEventListener("resize", resizePond);
+        if ("ResizeObserver" in window) {
+          new ResizeObserver(resizePond).observe(box);
+        }
+
+        // Draw tiny bundled-up pixel-art winter character (facing left/right)
+        function drawPixelCharacter(c, gx, gy, palette, facing, stridePhase, mode = "skate") {
+          const x = Math.round(gx);
+          const y = Math.round(gy);
+          const bob = mode === "sit" ? 0 : Math.round(Math.sin(stridePhase * 2) * 0.6);
+
+          // Soft dark reflection on the ice beneath feet
+          c.fillStyle = "rgba(4, 12, 22, 0.42)";
+          c.fillRect((x - 3) * PX, (y + 1) * PX, 6 * PX, 2 * PX);
+
+          // Skates / boots
+          const step = mode === "skate" ? Math.round(Math.sin(stridePhase) * 1.2) : 0;
+          pxRect(c, x - 2 + step, y - 1, 2, 1, "#d8eeff");
+          pxRect(c, x + 1 - step, y - 1, 2, 1, "#d8eeff");
+          pxRect(c, x - 2 + step, y - 2, 1, 1, "#2a3140");
+          pxRect(c, x + 1 - step, y - 2, 1, 1, "#2a3140");
+
+          // Legs
+          pxRect(c, x - 1, y - 4 + bob, 1, 2, "#243048");
+          pxRect(c, x + 1, y - 4 + bob, 1, 2, "#243048");
+
+          // Winter coat torso
+          pxRect(c, x - 2, y - 8 + bob, 5, 4, palette.coat);
+          pxRect(c, x - 1, y - 7 + bob, 3, 2, palette.coatHi);
+
+          // Scarf
+          pxRect(c, x - 2, y - 9 + bob, 5, 1, palette.scarf);
+          pxRect(c, x - facing * 2, y - 8 + bob, 1, 2, palette.scarf);
+
+          // Head
+          pxRect(c, x - 1, y - 12 + bob, 3, 3, "#f7d4bc");
+          // Eye
+          pxRect(c, x + (facing > 0 ? 1 : -1), y - 11 + bob, 1, 1, "#1e202c");
+
+          // Cozy beanie + pom-pom
+          pxRect(c, x - 2, y - 14 + bob, 5, 2, palette.hat);
+          pxRect(c, x - 1, y - 15 + bob, 3, 1, palette.hat);
+          pxRect(c, x, y - 16 + bob, 1, 1, palette.pom);
+
+          // Arm / hand holding kite spool or tiny pennant
+          if (mode === "pennant") {
+            pxRect(c, x + facing * 3, y - 8 + bob, 1, 3, "#c79a6b");
+            const wave = Math.round(Math.sin(stridePhase * 3));
+            pxRect(c, x + facing * 4, y - 9 + bob, 3, 2, palette.flag);
+            pxRect(c, x + facing * 6, y - 8 + bob + wave, 1, 1, "#ffffff");
+          } else if (mode === "kite") {
+            pxRect(c, x + facing * 2, y - 8 + bob, 2, 1, palette.coatHi);
+            pxRect(c, x + facing * 3, y - 8 + bob, 1, 1, "#ffd27d");
+          }
+        }
+
+        // Draw pixel-art kite bobbing in the breeze above the box
+        function drawPixelKite(c, kx, ky, kind, sec) {
+          const x = Math.round(kx);
+          const y = Math.round(ky);
+          const flutter = Math.round(Math.sin(sec * 7 + (kind === "banner" ? 0 : 2)) * 1);
+          if (kind === "banner") {
+            // Red / white / teal sled-banner kite
+            pxRect(c, x - 2, y - 6, 4, 7, "#eef6ff");
+            pxRect(c, x - 2, y - 6, 2, 4, "#d9434e");
+            pxRect(c, x, y - 2, 2, 3, "#36a6b8");
+            pxRect(c, x - 1, y - 7, 2, 1, "#2a3548");
+            // Flowing kite ribbon tails
+            pxRect(c, x - 3 + flutter, y + 1, 1, 3, "#d9434e");
+            pxRect(c, x - 4 + flutter, y + 4, 1, 2, "#eef6ff");
+            pxRect(c, x + 2 - flutter, y + 1, 1, 3, "#d9434e");
+          } else {
+            // Orange / white / navy diamond kite
+            pxRect(c, x, y - 5, 1, 1, "#f28c38");
+            pxRect(c, x - 1, y - 4, 3, 2, "#f28c38");
+            pxRect(c, x - 2, y - 2, 5, 2, "#ffffff");
+            pxRect(c, x - 1, y, 3, 2, "#243b55");
+            pxRect(c, x, y + 2, 1, 1, "#f28c38");
+            // Tail
+            pxRect(c, x - 1 + flutter, y + 3, 1, 2, "#ffffff");
+            pxRect(c, x - 2 + flutter, y + 5, 1, 2, "#f28c38");
+          }
+        }
+
+        const SKATERS = [
+          { coat: "#8c9aa8", coatHi: "#b9c7d6", scarf: "#e85d75", hat: "#42566e", pom: "#ffffff", flag: "#fff1c9", phase: 0.0, sx: 0.36, sy: 0.32, sp: 0.55 },
+          { coat: "#436078", coatHi: "#6c91b0", scarf: "#ffd480", hat: "#d95b66", pom: "#ffe9ef", flag: "#9be7ff", phase: 1.8, sx: 0.32, sy: 0.28, sp: 0.68 },
+          { coat: "#5a7c66", coatHi: "#84ab91", scarf: "#ffb4c8", hat: "#e6b86a", pom: "#ffffff", flag: "#ffd480", phase: 3.4, sx: 0.38, sy: 0.26, sp: 0.48 },
+          { coat: "#70597a", coatHi: "#9d80aa", scarf: "#9be7ff", hat: "#f0f4f8", pom: "#ffb5d0", flag: "#ff9fc2", phase: 4.9, sx: 0.29, sy: 0.33, sp: 0.62 }
+        ];
+
+        const prevPos = SKATERS.map(() => null);
+        const hoverSparkles = [];
+
+        box.addEventListener("mousemove", (e) => {
+          if (Math.random() > 0.35) return;
+          const rect = pCanvas.getBoundingClientRect();
+          const gx = (e.clientX - rect.left) / PX;
+          const gy = (e.clientY - rect.top) / PX;
+          hoverSparkles.push({
+            x: gx + (Math.random() - 0.5) * 6,
+            y: gy + (Math.random() - 0.5) * 6,
+            life: 1
+          });
+        });
+
+        let lastT = performance.now();
+        function tick(now) {
+          requestAnimationFrame(tick);
+          const dt = Math.min(0.05, (now - lastT) * 0.001);
+          lastT = now;
+          const sec = now * 0.001;
+
+          if (!CW || !CH) return;
+          const gw = Math.floor(CW / PX);
+          const gh = Math.floor(CH / PX);
+          const gTop = Math.floor(TOP_BLEED / PX);
+          const pondH = gh - gTop;
+
+          pCtx.clearRect(0, 0, CW, CH);
+          pCtx.drawImage(iceCanvas, 0, 0);
+
+          // Draw & expire twin skate-blade track marks after 1.0 second
+          pCtx.save();
+          pCtx.beginPath();
+          pCtx.roundRect(1, TOP_BLEED + 1, BW - 2, BH - 2, 20);
+          pCtx.clip();
+          for (let i = skateTrails.length - 1; i >= 0; i--) {
+            const seg = skateTrails[i];
+            const age = sec - seg.born;
+            if (age >= TRAIL_LIFETIME) {
+              skateTrails.splice(i, 1);
+              continue;
+            }
+            const alpha = (1 - age / TRAIL_LIFETIME) * 0.58;
+            const col = `rgba(220, 246, 255, ${alpha.toFixed(3)})`;
+            pxLine(pCtx, seg.x0a, seg.y0a, seg.x1a, seg.y1a, col);
+            pxLine(pCtx, seg.x0b, seg.y0b, seg.x1b, seg.y1b, col);
+          }
+          pCtx.restore();
+
+          // Cycle between the 3 Nano Banana scenes smoothly:
+          // 0..14s: 4 Ice Skaters Figure-8 Waltz (always 2 skaters gliding gently too)
+          // 14..26s: 2 Kite Flyers above the box + 2 background skaters
+          // 26..36s: Cozy ice-side crate & steaming cocoa/book + skaters
+          const cycle = sec % 36;
+          const showKites = cycle >= 12 && cycle < 25;
+          const showCozy = cycle >= 24;
+
+          // 1. Ice Skaters gliding across the frosted pond leaving twin pixel blade tracks
+          const activeCount = showKites ? 2 : 4;
+          for (let i = 0; i < activeCount; i++) {
+            const s = SKATERS[i];
+            const t = sec * s.sp + s.phase;
+            const nx = 0.5 + Math.sin(t) * s.sx + Math.sin(t * 0.5) * 0.06;
+            const ny = 0.56 + Math.sin(t * 2 + 0.7) * s.sy;
+            const gx = Math.max(12, Math.min(gw - 12, nx * gw));
+            const gy = gTop + Math.max(14, Math.min(pondH - 4, ny * pondH));
+
+            const prev = prevPos[i];
+            if (prev) {
+              const dx = gx - prev.x;
+              const dy = gy - prev.y;
+              const len = Math.hypot(dx, dy);
+              if (len > 0.05 && len < 20) {
+                const nxPerp = -dy / len;
+                const nyPerp = dx / len;
+                // Record twin parallel skate-blade tracks with timestamp so they fade out in 1s
+                skateTrails.push({
+                  x0a: prev.x + nxPerp * 1.1,
+                  y0a: prev.y + nyPerp * 1.1,
+                  x1a: gx + nxPerp * 1.1,
+                  y1a: gy + nyPerp * 1.1,
+                  x0b: prev.x - nxPerp * 1.1,
+                  y0b: prev.y - nyPerp * 1.1,
+                  x1b: gx - nxPerp * 1.1,
+                  y1b: gy - nyPerp * 1.1,
+                  born: sec
+                });
+              }
+              drawPixelCharacter(pCtx, gx, gy, s, dx >= 0 ? 1 : -1, sec * 4 + i, "skate");
+            }
+            prevPos[i] = { x: gx, y: gy };
+          }
+
+          // 2. Kite Flyers Scene (characters standing on ice box, kites flying ABOVE the box!)
+          if (showKites) {
+            const fadeK = Math.min(1, (cycle - 12) * 1.5, (25 - cycle) * 1.5);
+            pCtx.save();
+            pCtx.globalAlpha = Math.max(0, fadeK);
+
+            const f1x = gw * 0.14 + Math.sin(sec * 0.7) * 3;
+            const f1y = gTop + pondH * 0.44;
+            const f2x = gw * 0.21 + Math.cos(sec * 0.6) * 3;
+            const f2y = gTop + pondH * 0.47;
+
+            const k1x = f1x - 14 + Math.sin(sec * 1.4) * 5;
+            const k1y = gTop - 16 + Math.cos(sec * 1.9) * 2.5;
+            const k2x = f2x - 8 + Math.cos(sec * 1.3) * 5;
+            const k2y = gTop - 14 + Math.sin(sec * 2.1) * 2.5;
+
+            // Taut pixel kite strings reaching above the box
+            pxLine(pCtx, f1x - 2, f1y - 8, k1x, k1y + 1, "rgba(230, 245, 255, 0.85)");
+            pxLine(pCtx, f2x - 2, f2y - 8, k2x, k2y + 2, "rgba(230, 245, 255, 0.85)");
+
+            drawPixelKite(pCtx, k1x, k1y, "banner", sec);
+            drawPixelKite(pCtx, k2x, k2y, "diamond", sec);
+            drawPixelCharacter(pCtx, f1x, f1y, { coat: "#687a62", coatHi: "#8ca384", scarf: "#f2d0a4", hat: "#4b5d46", pom: "#ffffff" }, -1, sec * 2, "kite");
+            drawPixelCharacter(pCtx, f2x, f2y, { coat: "#45566b", coatHi: "#6d84a0", scarf: "#e8a556", hat: "#6e7f91", pom: "#ffffff" }, -1, sec * 2 + 1, "kite");
+
+            pCtx.restore();
+          }
+
+          // 3. Cozy Winter Crate & Steaming Cup / Floating Book Scene (right side, like bar_6.png)
+          if (showCozy) {
+            const fadeC = Math.min(1, (cycle - 24) * 1.4, (36 - cycle) * 1.4);
+            pCtx.save();
+            pCtx.globalAlpha = Math.max(0, fadeC);
+            const cx = gw * 0.85;
+            const cy = gTop + pondH * 0.42;
+
+            // Miniature wooden crate & lantern/mug
+            pxRect(pCtx, cx + 4, cy - 3, 5, 3, "#9c7853");
+            pxRect(pCtx, cx + 5, cy - 2, 3, 1, "#c79e72");
+            // Floating glowing open book / letter
+            const bookBob = Math.round(Math.sin(sec * 3) * 1);
+            pxRect(pCtx, cx - 8, cy - 11 + bookBob, 4, 3, "#fff4d9");
+            pxRect(pCtx, cx - 7, cy - 10 + bookBob, 2, 1, "#a6c8e8");
+            // Tiny rising steam pixels
+            for (let st = 0; st < 3; st++) {
+              const sy = cy - 6 - ((sec * 6 + st * 3) % 7);
+              const sx = cx + 6 + Math.sin(sec * 4 + st) * 1;
+              pCtx.fillStyle = "rgba(225, 246, 255, 0.7)";
+              pCtx.fillRect(Math.round(sx) * PX, Math.round(sy) * PX, PX, PX);
+            }
+
+            drawPixelCharacter(pCtx, cx, cy, { coat: "#8e5f46", coatHi: "#b88264", scarf: "#f5e3c8", hat: "#b0414e", pom: "#ffffff" }, -1, sec, "sit");
+            pCtx.restore();
+          }
+
+          // 4. Cursor hover ice sparkles
+          for (let i = hoverSparkles.length - 1; i >= 0; i--) {
+            const sp = hoverSparkles[i];
+            sp.life -= dt * 1.8;
+            sp.y -= dt * 4;
+            if (sp.life <= 0) {
+              hoverSparkles.splice(i, 1);
+              continue;
+            }
+            pCtx.globalAlpha = sp.life;
+            pxRect(pCtx, sp.x, sp.y, 1, 1, "#e6f8ff");
+            if (sp.life > 0.5) {
+              pxRect(pCtx, sp.x - 1, sp.y, 1, 1, "rgba(155,225,255,0.6)");
+              pxRect(pCtx, sp.x + 1, sp.y, 1, 1, "rgba(155,225,255,0.6)");
+            }
+            pCtx.globalAlpha = 1;
+          }
+        }
+
+        requestAnimationFrame(tick);
+      })();
+    })();
+  </script>
+</body>
+</html>

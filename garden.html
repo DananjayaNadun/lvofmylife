@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon" href="data:," />
+  <title>Chapter II — A Garden That Never Wilts</title>
+  <link rel="stylesheet" href="css/shared.css" />
+  <style>
+    body {
+      overflow: hidden;
+      background: #0a0814;
+    }
+
+    #gardenContainer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .garden-clock {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 25;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(12, 10, 24, 0.45);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 226, 178, 0.18);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      letter-spacing: 0.18em;
+      color: rgba(255, 244, 228, 0.9);
+      pointer-events: none;
+    }
+
+    .garden-pov {
+      position: fixed;
+      top: 19%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 24;
+      text-align: center;
+      pointer-events: none;
+      width: min(680px, 92vw);
+      transition: opacity 1.4s ease, transform 1.4s ease;
+    }
+
+    .garden-pov.hidden {
+      opacity: 0;
+      transform: translateX(-50%) translateY(-14px);
+    }
+
+    .garden-pov .eyebrow {
+      font-size: 0.82rem;
+      letter-spacing: 0.34em;
+      text-transform: uppercase;
+      color: rgba(255, 244, 232, 0.82);
+      margin-bottom: 6px;
+    }
+
+    .garden-pov h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: clamp(2.1rem, 5.5vw, 3.6rem);
+      font-weight: 500;
+      color: #fffaf2;
+      text-shadow: 0 4px 28px rgba(0, 0, 0, 0.45);
+    }
+
+    .garden-pov p {
+      margin: 6px 0 0;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-size: clamp(1.1rem, 2.5vw, 1.55rem);
+      color: rgba(255, 236, 206, 0.92);
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+    }
+
+    .time-slider-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      font-size: 0.75rem;
+      color: var(--text-soft);
+    }
+
+    .time-slider-wrap input[type="range"] {
+      width: 96px;
+      accent-color: #ffd480;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div id="gardenContainer"></div>
+
+  <div class="garden-clock" id="gardenClock">18:45 ☀</div>
+
+  <div class="garden-pov" id="gardenPov">
+    <div class="eyebrow" id="povEyebrow">POV</div>
+    <h1 id="povHeadline">she loves flowers...</h1>
+    <p id="povSubline">so I coded her a garden that never wilts</p>
+  </div>
+
+  <div class="chapter-hud">
+    <div class="chapter-hud-info">
+      <div class="chapter-hud-eyebrow">Chapter II · Endless Landscape</div>
+      <div class="chapter-hud-title">A Garden Without End</div>
+      <div class="chapter-hud-sub">First person · Drag to look · WASD / arrows to walk · Hold ↑ to move</div>
+      <div class="chapter-hud-sub">Baby Hornet by <a href="https://sketchfab.com/raziel-leal99" target="_blank" rel="noopener noreferrer">rale3D</a> · <a href="https://sketchfab.com/3d-models/baby-hornet-13d5e6d54b0547daac94bff50e0e3092" target="_blank" rel="noopener noreferrer">Model</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · Resized and positioned</div>
+      <div class="chapter-hud-sub"><a href="https://sketchfab.com/3d-models/buddha-statues-1dadcd190d97483698c394b5b03539ca" target="_blank" rel="noopener noreferrer">Buddha Statues</a> by <a href="https://sketchfab.com/neysha" target="_blank" rel="noopener noreferrer">neysha</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · Resized and positioned</div>
+      <div class="chapter-hud-sub"><a href="https://sketchfab.com/3d-models/land-rover-defender-110-0048bbc91b0f4c4289533e08de716806" target="_blank" rel="noopener noreferrer">Land Rover Defender 110</a> by <a href="https://sketchfab.com/hartwelkisaka" target="_blank" rel="noopener noreferrer">hartwelkisaka</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · Optimized and positioned</div>
+      <div class="chapter-hud-sub"><a href="https://sketchfab.com/3d-models/spaceship-clst-500-eea823df8fd149a1a657f09da0fb71b8" target="_blank" rel="noopener noreferrer">Spaceship CLST 500</a> by <a href="https://sketchfab.com/jungle_jim" target="_blank" rel="noopener noreferrer">Jungle Jim</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · Optimized and positioned</div>
+    </div>
+    <div class="chapter-hud-controls">
+      <button type="button" class="hud-pill" id="travelToggle" aria-pressed="false">▶ Auto Travel</button>
+      <button type="button" class="hud-pill" id="stepForward" aria-label="Move forward">↑</button>
+      <label class="time-slider-wrap">
+        <span>Dusk</span>
+        <input id="timeSlider" type="range" min="0" max="1" step="0.005" value="0" />
+        <span>Night</span>
+      </label>
+      <button type="button" class="hud-pill" id="replayGardenBtn">↻ Replay</button>
+      <a href="bouquet.html" class="hud-pill primary">Next: III. Bouquet →</a>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/shared.js"></script>
+  <script defer src="js/garden.bundle.js"></script>
+</body>
+</html>
