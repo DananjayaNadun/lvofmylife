@@ -1,4 +1,5 @@
 import { plantCatalog, createPlantGeometry } from "../vendor/weedsjs/src/geometry.js";
+import { trailDistance } from "./garden-trail-route.js";
 
 // Flowering terrestrial species and pond flowers from the WeedsJS catalog.
 const flowers = [
@@ -177,7 +178,7 @@ export function createInfiniteLandscape(THREE, scene) {
       ];
       for(let i=0;i<2400;i++) {
         const x=x0+rand()*SIZE,z=z0+rand()*SIZE,h=terrainHeight(x,z);
-        if(carClearing(x,z) || templeClearing(x,z)) continue;
+        if(carClearing(x,z) || templeClearing(x,z) || trailDistance(x,z)<1.55) continue;
         // Neighboring plants share a habitat while individual varieties vary.
         const patch=noise(x*.075+17,z*.075-8);
         const speciesIndex=rand()<.55 ? Math.min(11,Math.floor(patch*12)) : Math.floor(rand()*12);
@@ -215,7 +216,7 @@ export function createInfiniteLandscape(THREE, scene) {
       const colony=Array.from({length:4},(_,i)=>lowBlooms[(base+i*5)%lowBlooms.length]);
       for(let i=0;i<1900;i++) {
         const x=x0+rand()*SIZE,z=z0+rand()*SIZE,h=terrainHeight(x,z);
-        if(h<.3 || carClearing(x,z) || templeClearing(x,z)) continue;
+        if(h<.3 || carClearing(x,z) || templeClearing(x,z) || trailDistance(x,z)<1.55) continue;
         const species=colony[Math.floor(rand()*colony.length)];
         const variant=0, batchKey=species+":"+variant;
         if(!batches.has(batchKey)) batches.set(batchKey,{species,variant,matrices:[]});
@@ -233,7 +234,7 @@ export function createInfiniteLandscape(THREE, scene) {
       const grassCount=detail?50000:18000;
       for(let i=0;i<grassCount;i++) {
         const x=x0+rand()*SIZE,z=z0+rand()*SIZE,h=terrainHeight(x,z);
-        if(h<.18 || templeClearing(x,z)) continue;
+        if(h<.18 || Math.hypot(x-BUDDHA_X,z-BUDDHA_Z)<5.8 || trailDistance(x,z)<1.45) continue;
         dummy.position.set(x,h-.035,z);
         dummy.rotation.set(0,rand()*Math.PI*2,0);
         dummy.scale.setScalar(.65+rand()*.7);
