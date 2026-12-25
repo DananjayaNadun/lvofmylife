@@ -98,12 +98,6 @@
     nav.className = "ny-nav";
     nav.setAttribute("aria-label", "Chapters");
 
-    const brand = document.createElement("a");
-    brand.href = "index.html";
-    brand.className = "ny-brand";
-    brand.innerHTML = `<span class="ny-brand-dot"></span><span class="brand-label">2027</span>`;
-    nav.appendChild(brand);
-
     const linksWrap = document.createElement("div");
     linksWrap.className = "ny-nav-links";
     PAGES.forEach((p) => {
@@ -262,22 +256,45 @@
   }
 
   async function initShared(pageId) {
+    const combined = window.parent !== window && new URLSearchParams(location.search).get("combined") === "1";
+    if (combined) {
+      document.documentElement.classList.add("combined-page");
+      document.addEventListener("click", (event) => {
+        const link = event.target.closest("a[href]");
+        if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.target) return;
+        const destination = PAGES.find((page) => {
+          const url = new URL(link.href, location.href);
+          return url.protocol === location.protocol && url.host === location.host &&
+            url.pathname.slice(0, url.pathname.lastIndexOf("/") + 1) + page.href === url.pathname &&
+            url.pathname.slice(0, url.pathname.lastIndexOf("/") + 1) === location.pathname.slice(0, location.pathname.lastIndexOf("/") + 1);
+        });
+        if (!destination) return;
+        event.preventDefault();
+        window.parent.postMessage({ type: "newyear:navigate", page: destination.id }, "*");
+      });
+    }
     // Browsers may require a first interaction before allowing audio.
-    startMusic();
-    document.addEventListener("pointerdown", startMusic, { once: true });
-    document.addEventListener("keydown", startMusic, { once: true });
+    if (!combined) {
+      startMusic();
+      document.addEventListener("pointerdown", startMusic, { once: true });
+      document.addEventListener("keydown", startMusic, { once: true });
+    } else {
+      document.addEventListener("pointerdown", () => window.parent.postMessage({type:"newyear:interact"}, "*"));
+      document.addEventListener("keydown", () => window.parent.postMessage({type:"newyear:interact"}, "*"));
+    }
     if (window.NYDB) {
       await window.NYDB.markVisited(pageId);
       const visited = await window.NYDB.getVisited();
-      buildNav(pageId, visited);
+      if (!combined) buildNav(pageId, visited);
       return await window.NYDB.getConfig();
     }
-    buildNav(pageId, {});
+    if (!combined) buildNav(pageId, {});
     return window.NY_DEFAULT_CONFIG || {};
   }
 
   window.NYShared = {
     initShared,
+    startMusic,
     showToast,
     openCustomizeModal
   };
