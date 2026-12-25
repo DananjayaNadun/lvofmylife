@@ -2,7 +2,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { roverGlb } from "./rover-model-data.js";
 import { terrainHeight } from "./infinite-garden.js";
 
-export const ROVER_X = -3.7, ROVER_Z = -1.8;
+export const ROVER_X = 2.0, ROVER_Z = -0.5;
 
 export function addGardenRover(THREE, scene) {
   const x = ROVER_X, z = ROVER_Z;

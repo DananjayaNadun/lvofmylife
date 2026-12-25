@@ -1,7 +1,6 @@
 import * as THREE from "three";
     import { createStandingView } from "./garden-first-person.js";
     import { createInfiniteLandscape, terrainHeight } from "./infinite-garden.js";
-    import { addGardenCar } from "./garden-car.js";
     import { addGardenRover } from "./garden-rover.js";
     import { addGardenTrail } from "./garden-trail.js";
     import { addRidgeModel } from "./garden-ridge-model.js";
@@ -260,7 +259,6 @@ import * as THREE from "three";
     scene.add(moonLight);
 
     const landscape = createInfiniteLandscape(THREE, scene);
-    addGardenCar(THREE, scene);
     addGardenRover(THREE, scene);
     addGardenTrail(THREE, scene);
     addRidgeModel(THREE, scene);

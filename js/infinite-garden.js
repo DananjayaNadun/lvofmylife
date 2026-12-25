@@ -18,7 +18,7 @@ export const CAR_X=2.0, CAR_Z=-0.5;
 export const BUDDHA_X=-140, BUDDHA_Z=-95;
 export const SHIP_X=-128, SHIP_Z=-109;
 const templeClearing=(x,z)=>Math.hypot(x-BUDDHA_X,z-BUDDHA_Z)<5.8 || Math.hypot(x-SHIP_X,z-SHIP_Z)<3.3;
-const carClearing=(x,z)=>Math.hypot(x-CAR_X,z-CAR_Z)<3.7 || Math.hypot(x+3.7,z+1.8)<3.2;
+const carClearing=(x,z)=>Math.hypot(x-CAR_X,z-CAR_Z)<3.7;
 const smooth = (a,b,x) => { const t=Math.max(0,Math.min(1,(x-a)/(b-a))); return t*t*(3-2*t); };
 function hash(x,z) {
   let n = Math.imul(x,374761393) + Math.imul(z,668265263);
