@@ -27,16 +27,16 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: space-between;
-      padding: 80px 18px 104px;
+      justify-content: flex-end;
+      padding: 80px 18px 24px;
     }
 
     .wish-composer {
       pointer-events: auto;
       position: relative;
-      width: min(680px, 100%);
-      padding: 20px 24px;
-      margin-top: 44px;
+      width: min(1200px, 100%);
+      padding: 12px 20px;
+      margin-top: 0;
       background: linear-gradient(180deg, rgba(16, 40, 62, 0.78) 0%, rgba(10, 24, 42, 0.84) 100%);
       border: 1.5px solid rgba(175, 228, 255, 0.45);
       box-shadow:
@@ -66,13 +66,13 @@
     .wish-composer h1 {
       margin: 0 0 4px;
       font-family: var(--font-display);
-      font-size: 1.7rem;
+      font-size: 1.3rem;
       color: #e9f7ff;
       text-shadow: 0 2px 14px rgba(120, 210, 255, 0.35);
     }
 
     .wish-composer p {
-      margin: 0 0 14px;
+      margin: 0 0 7px;
       font-size: 0.84rem;
       color: rgba(218, 239, 255, 0.82);
     }
@@ -80,7 +80,7 @@
     .wish-form {
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 5px;
     }
 
     .wish-row {
@@ -202,7 +202,6 @@
             <input class="wish-input" id="wishText" type="text" maxlength="90" placeholder="Write a 2027 wish, dream, or promise..." required />
           </div>
           <div class="wish-row" style="align-items:center;justify-content:space-between;">
-            <input class="wish-input" id="wishAuthor" type="text" maxlength="28" placeholder="Your name (optional)" style="max-width:190px;" />
             <div class="color-pills" role="group" aria-label="Lantern glow color">
               <button type="button" class="color-dot selected" data-color="gold" style="background:#ffcf70;" title="Warm Gold"></button>
               <button type="button" class="color-dot" data-color="rose" style="background:#ff8cb8;" title="Blush Rose"></button>
@@ -212,6 +211,8 @@
             <button type="submit" class="btn-primary" style="padding:10px 18px;font-size:0.86rem;">Release Lantern ✨</button>
           </div>
         </form>
+        <button type="button" class="hud-pill" id="toggleCapsuleBtn" style="margin-top:10px;">📜 View Saved Wishes</button>
+        <span id="wishCountLabel" hidden></span>
       </div>
     </div>
   </div>
@@ -223,19 +224,6 @@
     </div>
     <div class="capsule-list" id="capsuleList"></div>
   </aside>
-
-  <div class="chapter-hud">
-    <div class="chapter-hud-info">
-      <div class="chapter-hud-eyebrow">Chapter IV · Browser Time Capsule</div>
-      <div class="chapter-hud-title">Sky Lanterns for 2027</div>
-      <div class="chapter-hud-sub" id="wishCountLabel">Loading saved wishes...</div>
-    </div>
-    <div class="chapter-hud-controls">
-      <button type="button" class="hud-pill" id="toggleCapsuleBtn">📜 View Saved Wishes</button>
-      <a href="bouquet.html" class="hud-pill">← Bouquet</a>
-      <a href="index.html" class="hud-pill primary">Back to Midnight Hub →</a>
-    </div>
-  </div>
 
   <script src="js/config.js"></script>
   <script src="js/db.js"></script>
@@ -343,10 +331,9 @@
       document.getElementById("wishForm").addEventListener("submit", async (e) => {
         e.preventDefault();
         const textEl = document.getElementById("wishText");
-        const authorEl = document.getElementById("wishAuthor");
         const text = textEl.value.trim();
         if (!text) return;
-        const saved = await window.NYDB.addWish(text, authorEl.value.trim() || cfg.herName || "Us", selectedColor);
+        const saved = await window.NYDB.addWish(text, cfg.herName || "Us", selectedColor);
         wishes = await window.NYDB.getWishes();
         renderDrawer();
         spawnLantern(saved, true);

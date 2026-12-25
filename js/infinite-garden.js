@@ -118,8 +118,8 @@ export function createInfiniteLandscape(THREE, scene) {
   const grassVertices=[], grassColors=[];
   for(let i=0;i<5;i++) {
     const a=i*2.39996, dx=Math.cos(a), dz=Math.sin(a);
-    const x=dx*.045,z=dz*.045, h=.15+(i%3)*.043;
-    grassVertices.push(x-dz*.014,0,z+dx*.014, x+dz*.014,0,z-dx*.014,
+    const x=dx*.035,z=dz*.035, h=.085+(i%3)*.024;
+    grassVertices.push(x-dz*.018,0,z+dx*.018, x+dz*.018,0,z-dx*.018,
       x+dx*.055,h,z+dz*.055);
     grassColors.push(.09,.18,.055,.09,.18,.055,.31,.49,.14);
   }
@@ -130,8 +130,8 @@ export function createInfiniteLandscape(THREE, scene) {
   const waterGeo=new THREE.PlaneGeometry(SIZE,SIZE);
   waterGeo.rotateX(-Math.PI/2);
   const dummy=new THREE.Object3D();
-  const low=new THREE.Color(0x324f2c), high=new THREE.Color(0x647b47);
-  const rock=new THREE.Color(0x77736b), sand=new THREE.Color(0x93805a), c=new THREE.Color();
+  const low=new THREE.Color(0x28512b), high=new THREE.Color(0x4f7937);
+  const rock=new THREE.Color(0x416332), sand=new THREE.Color(0x93805a), c=new THREE.Color();
   const templeMoss=new THREE.Color(0x365531);
   function template(species,lod,variant=0) {
     const key=species+":"+lod+":"+variant;
@@ -231,10 +231,10 @@ export function createInfiniteLandscape(THREE, scene) {
         matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));
         group.add(mesh);
       }
-      const grassCount=detail?50000:18000;
+      const grassCount=detail?125000:36000;
       for(let i=0;i<grassCount;i++) {
         const x=x0+rand()*SIZE,z=z0+rand()*SIZE,h=terrainHeight(x,z);
-        if(h<.18 || Math.hypot(x-BUDDHA_X,z-BUDDHA_Z)<5.8 || trailDistance(x,z)<1.45) continue;
+        if(h<.18 || Math.hypot(x-BUDDHA_X,z-BUDDHA_Z)<5.8 || trailDistance(x,z)<.88) continue;
         dummy.position.set(x,h-.035,z);
         dummy.rotation.set(0,rand()*Math.PI*2,0);
         dummy.scale.setScalar(.65+rand()*.7);
