@@ -2,6 +2,7 @@ import * as THREE from "three";
     import { createStandingView } from "./garden-first-person.js";
     import { createInfiniteLandscape, terrainHeight } from "./infinite-garden.js";
     import { addGardenRover } from "./garden-rover.js";
+    import { gardenBlocked } from "./garden-collisions.js";
     import { addGardenTrail } from "./garden-trail.js";
     import { addRidgeModel } from "./garden-ridge-model.js";
     import { addBuddhaStatues } from "./garden-buddha.js";
@@ -481,6 +482,18 @@ import * as THREE from "three";
       travelDelta.copy(travelDir).multiplyScalar(forward).addScaledVector(travelRight, r);
       if (travelDelta.lengthSq() > 1) travelDelta.normalize();
       travelDelta.multiplyScalar(Math.min(dt, 0.1) * 5);
+      // Small steps prevent crossing an obstacle during a slow frame.
+      const steps=Math.max(1,Math.ceil(Math.hypot(travelDelta.x,travelDelta.z)/.12));
+      const sx=travelDelta.x/steps, sz=travelDelta.z/steps;
+      const oldX=camera.position.x, oldZ=camera.position.z;
+      for(let i=0;i<steps;i++) {
+        if(!gardenBlocked(camera.position.x+sx,camera.position.z)) camera.position.x+=sx;
+        if(!gardenBlocked(camera.position.x,camera.position.z+sz)) camera.position.z+=sz;
+      }
+      travelDelta.x=camera.position.x-oldX;
+      travelDelta.z=camera.position.z-oldZ;
+      camera.position.x=oldX;
+      camera.position.z=oldZ;
       const oldH = terrainHeight(camera.position.x, camera.position.z);
       const newH = terrainHeight(camera.position.x + travelDelta.x, camera.position.z + travelDelta.z);
       travelDelta.y = newH - oldH;

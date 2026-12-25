@@ -28,17 +28,21 @@
   }
 
   // Gentle procedural music-box & warm pad synthesizer (100% offline/no external MP3s)
-  function startMusic(btn) {
+  function startMusic() {
+    if (musicRunning) return;
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) {
       showToast("Audio not supported in this browser");
       return;
     }
     if (!audioCtx) audioCtx = new AudioContext();
-    if (audioCtx.state === "suspended") audioCtx.resume();
+    if (audioCtx.state === "suspended") {
+      audioCtx.resume().then(() => {
+        if (audioCtx.state === "running") startMusic();
+      }).catch(() => {});
+      return;
+    }
     musicRunning = true;
-    btn.classList.add("playing");
-    btn.innerHTML = "♪ Music On";
 
     // Warm romantic pentatonic progression (C maj9 -> Am9 -> F maj7 -> G6)
     const chords = [
@@ -112,30 +116,6 @@
       linksWrap.appendChild(a);
     });
     nav.appendChild(linksWrap);
-
-    const actions = document.createElement("div");
-    actions.className = "ny-nav-actions";
-
-    const soundBtn = document.createElement("button");
-    soundBtn.type = "button";
-    soundBtn.className = "ny-icon-btn";
-    soundBtn.innerHTML = "♪ Sound";
-    soundBtn.title = "Toggle ambient New Year music";
-    soundBtn.addEventListener("click", () => {
-      if (musicRunning) stopMusic(soundBtn);
-      else startMusic(soundBtn);
-    });
-
-    const editBtn = document.createElement("button");
-    editBtn.type = "button";
-    editBtn.className = "ny-icon-btn";
-    editBtn.innerHTML = "✎ Edit";
-    editBtn.title = "Personalize names, letter & share link";
-    editBtn.addEventListener("click", () => openCustomizeModal());
-
-    actions.appendChild(soundBtn);
-    actions.appendChild(editBtn);
-    nav.appendChild(actions);
 
     document.body.prepend(nav);
   }
@@ -282,6 +262,10 @@
   }
 
   async function initShared(pageId) {
+    // Browsers may require a first interaction before allowing audio.
+    startMusic();
+    document.addEventListener("pointerdown", startMusic, { once: true });
+    document.addEventListener("keydown", startMusic, { once: true });
     if (window.NYDB) {
       await window.NYDB.markVisited(pageId);
       const visited = await window.NYDB.getVisited();
