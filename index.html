@@ -345,6 +345,7 @@
         gap: 8px;
       }
     }
+    .hero-cta-row { display: none; }
   </style>
 </head>
 <body>
@@ -352,12 +353,8 @@
 
   <main class="hub-main">
     <section class="hero">
-      <div class="hero-eyebrow" id="heroSubtitle">A midnight gift coded just for you</div>
       <p class="hero-script" id="heroForName">For My Love</p>
       <h1 class="hero-title" id="heroTitle">Happy New Year 2027</h1>
-      <p class="hero-sub">
-        Four interactive worlds built just for tonight — fireworks over the bay, a 3D garden that never wilts, a point-cloud bouquet with a blue butterfly, and sky lanterns for our 2027 wishes.
-      </p>
 
       <div class="glass-card countdown-wrap">
         <div class="countdown-grid" id="countdownGrid">
@@ -397,7 +394,6 @@
 
       function applyConfig(c) {
         activeConfig = c;
-        document.getElementById("heroSubtitle").textContent = c.heroSubtitle || "A midnight gift coded just for you";
         document.getElementById("heroForName").textContent = `For ${c.herName || "My Love"}`;
         document.getElementById("heroTitle").textContent = c.heroTitle || "Happy New Year 2027";
         document.getElementById("letterTitle").textContent = c.loveLetterTitle || "For You, On This Midnight";
@@ -423,9 +419,11 @@
       });
 
       // Countdown Timer
+      let navigatedToFireworks = false;
       function updateCountdown() {
         const target = new Date(activeConfig.targetDateISO || "2027-01-01T00:00:00").getTime();
-        const diff = forceMidnight ? 0 : Math.max(0, target - Date.now());
+        const remaining = Math.max(0, target - Date.now());
+        const diff = forceMidnight ? 0 : Math.ceil(remaining / 1000) * 1000;
         const d = Math.floor(diff / 86400000);
         const h = Math.floor((diff % 86400000) / 3600000);
         const m = Math.floor((diff % 3600000) / 60000);
@@ -438,6 +436,14 @@
         const banner = document.getElementById("midnightBanner");
         if (diff === 0) banner.classList.add("active");
         else banner.classList.remove("active");
+        if (!forceMidnight && remaining === 0 && !navigatedToFireworks) {
+          navigatedToFireworks = true;
+          if (window.parent !== window && new URLSearchParams(location.search).get("combined") === "1") {
+            window.parent.postMessage({ type: "newyear:navigate", page: "fireworks" }, "*");
+          } else {
+            location.replace("fireworks.html");
+          }
+        }
       }
       updateCountdown();
       setInterval(updateCountdown, 500);

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>New Year 2027</title>
+  <link rel="stylesheet" href="css/shared.css">
+  <style>
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #080b16; }
+    #pageView { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+    .ny-nav { z-index: 100; max-width: calc(100vw - 20px); }
+  </style>
+</head>
+<body>
+  <nav class="ny-nav" aria-label="Chapters">
+    <div class="ny-nav-links" id="chapterLinks"></div>
+  </nav>
+  <iframe id="pageView" title="New Year experience" allow="autoplay; fullscreen"></iframe>
+  <script src="js/shared.js"></script>
+  <script>
+    const pages = [
+      { id: "home", file: "index.html", label: "Midnight Hub" },
+      { id: "fireworks", file: "fireworks.html", label: "I. Fireworks" },
+      { id: "garden", file: "garden.html", label: "II. Garden" },
+      { id: "bouquet", file: "bouquet.html", label: "III. Bouquet" },
+      { id: "lanterns", file: "lanterns.html", label: "IV. Wishes" }
+    ];
+    const view = document.getElementById("pageView");
+    const links = document.getElementById("chapterLinks");
+    let current = "";
+    for (const page of pages) {
+      const link = document.createElement("a");
+      link.className = "ny-nav-link";
+      link.href = "#" + page.id;
+      link.textContent = page.label;
+      link.dataset.page = page.id;
+      links.appendChild(link);
+    }
+    function showPage() {
+      const id = location.hash.slice(1);
+      const page = pages.find(p => p.id === id) || pages[0];
+      if (current === page.id) return;
+      current = page.id;
+      view.src = page.file + "?combined=1";
+      for (const link of links.children) {
+        const active = link.dataset.page === current;
+        link.classList.toggle("active", active);
+        if (active) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      }
+    }
+    window.addEventListener("hashchange", showPage);
+    window.addEventListener("message", event => {
+      if (event.source !== view.contentWindow || !event.data) return;
+      if (event.data.type === "newyear:interact") window.NYShared.startMusic();
+      if (event.data.type === "newyear:navigate" && pages.some(p => p.id === event.data.page)) {
+        location.hash = event.data.page;
+      }
+    });
+    window.NYShared.startMusic();
+    document.addEventListener("pointerdown", window.NYShared.startMusic);
+    document.addEventListener("keydown", window.NYShared.startMusic);
+    showPage();
+  </script>
+</body>
+</html>

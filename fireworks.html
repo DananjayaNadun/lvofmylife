@@ -47,6 +47,9 @@
       color: rgba(255, 240, 214, 0.66);
       margin: 2px 0 0;
     }
+    #fwCaption, .chapter-hud-info, #finaleBtn, .chapter-hud-controls > a { display: none; }
+    .chapter-hud, .chapter-hud-controls { display: contents; }
+    #autoBtn { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); z-index: 50; }
   </style>
 </head>
 <body>
@@ -54,7 +57,7 @@
 
   <div class="sky-poem">
     <p class="script" id="fwGreeting">Happy New Year 2027, My Love</p>
-    <p class="sub" id="fwCaption">Tap anywhere in the night sky to launch a firework</p>
+    <p class="sub" id="fwCaption" hidden>Tap anywhere in the night sky to launch a firework</p>
   </div>
 
   <div class="chapter-hud">
@@ -65,7 +68,7 @@
     </div>
     <div class="chapter-hud-controls">
       <button type="button" class="hud-pill" id="finaleBtn">🎆 2027 Finale Burst</button>
-      <button type="button" class="hud-pill" id="autoBtn">Auto Show: On</button>
+      <button type="button" class="hud-pill" id="autoBtn">Ⅱ Pause</button>
       <a href="garden.html" class="hud-pill primary">Next: II. Eternal Garden →</a>
     </div>
   </div>
@@ -88,7 +91,7 @@
       const skyCtx = skyCanvas.getContext("2d");
 
       let W = 0, H = 0, horizonY = 0;
-      let autoShow = true;
+      let paused = false, launched = false;
 
       const stars = Array.from({ length: 220 }, () => ({
         x: Math.random(),
@@ -302,18 +305,22 @@
         return pts;
       }
 
+      let finaleQueue = [], finaleElapsed = 0;
       function triggerFinale() {
         launchFirework(W * 0.5, horizonY * 0.34, "hero", sampleTextShape("2027", Math.min(1.15, W / 560)));
-        setTimeout(() => launchFirework(W * 0.28, horizonY * 0.38, "hero", sampleHeartShape(3.6)), 320);
-        setTimeout(() => launchFirework(W * 0.72, horizonY * 0.38, "hero", sampleHeartShape(3.6)), 580);
-        setTimeout(() => launchFirework(W * 0.5, horizonY * 0.26, "hero"), 950);
+        finaleQueue = [
+          [0.32, () => launchFirework(W * 0.28, horizonY * 0.38, "hero", sampleHeartShape(3.6))],
+          [0.58, () => launchFirework(W * 0.72, horizonY * 0.38, "hero", sampleHeartShape(3.6))],
+          [0.95, () => launchFirework(W * 0.5, horizonY * 0.26, "hero")]
+        ];
+        finaleElapsed = 0;
       }
 
       document.getElementById("finaleBtn").addEventListener("click", triggerFinale);
       const autoBtn = document.getElementById("autoBtn");
       autoBtn.addEventListener("click", () => {
-        autoShow = !autoShow;
-        autoBtn.textContent = `Auto Show: ${autoShow ? "On" : "Off"}`;
+        paused = !paused;
+        autoBtn.textContent = paused ? "▶ Play" : "Ⅱ Pause";
       });
 
       canvas.addEventListener("pointerdown", (e) => {
@@ -430,23 +437,34 @@
         }
       }
 
-      // Kick off immediately with the iconic central Video 1 firework!
-      launchFirework(W * 0.5, horizonY * 0.36, "hero");
-      let autoTimer = 0;
+      let autoTimer = 0, showTime = 0, nextLaunch = 1.8, nextFinale = 14;
       let last = performance.now();
 
       function frame(now) {
-        const dt = Math.min(0.05, (now - last) * 0.001);
+        if (!launched && W && H) { launched=true; triggerFinale(); }
+        const dt = paused ? 0 : Math.min(0.05, (now - last) * 0.001);
         last = now;
-        const sec = now * 0.001;
+        showTime += dt;
+        finaleElapsed += dt;
+        while (finaleQueue.length && finaleElapsed >= finaleQueue[0][0]) finaleQueue.shift()[1]();
+        const sec = showTime;
 
-        if (autoShow) {
+        if (!paused && launched) {
           autoTimer += dt;
-          if (autoTimer > 3.1) {
+          nextFinale -= dt;
+          if (nextFinale <= 0) {
+            triggerFinale();
+            nextFinale = 14;
+          }
+          if (autoTimer >= nextLaunch) {
             autoTimer = 0;
-            const tx = W * (0.24 + Math.random() * 0.52);
-            const ty = horizonY * (0.24 + Math.random() * 0.24);
+            nextLaunch = 1.2 + Math.random() * 1.2;
+            const tx = W * (0.15 + Math.random() * 0.70);
+            const ty = horizonY * (0.22 + Math.random() * 0.34);
             launchFirework(tx, ty, Math.random() < 0.72 ? "hero" : "mini");
+            if (Math.random() < 0.35) {
+              launchFirework(W * (0.15 + Math.random() * 0.70), horizonY * (0.25 + Math.random() * 0.28), "mini");
+            }
           }
         }
 

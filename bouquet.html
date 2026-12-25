@@ -51,6 +51,7 @@
       font-size: 1.6rem;
       color: var(--gold);
     }
+    .chapter-hud { display: none; }
   </style>
   <script type="importmap">
     {
@@ -64,7 +65,7 @@
 <body>
   <div id="bouquetContainer"></div>
 
-  <aside class="glass-card bouquet-note-card open" id="bouquetNoteCard">
+  <aside class="glass-card bouquet-note-card" id="bouquetNoteCard">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
       <span style="font-size:0.7rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--gold);">Ribbon Gift Tag</span>
       <button type="button" class="hud-pill" id="closeNoteBtn" style="padding:3px 9px;font-size:0.7rem;">Hide</button>

@@ -420,15 +420,24 @@ import * as THREE from "three";
     let manualNight = null;
 
     const slider = document.getElementById("timeSlider");
+    let dayTime=0, timePaused=false;
+    const timeToggle=document.getElementById("timeToggle");
+    timeToggle.addEventListener("click",()=>{
+      timePaused=!timePaused;
+      timeToggle.textContent=timePaused?"▶ Play":"Ⅱ Pause";
+      timeToggle.setAttribute("aria-pressed",String(timePaused));
+    });
     const clockEl = document.getElementById("gardenClock");
     const povEl = document.getElementById("gardenPov");
 
     slider.addEventListener("input", () => {
       manualNight = parseFloat(slider.value);
+      dayTime=4.5+manualNight*14.5;
     });
 
     document.getElementById("replayGardenBtn").addEventListener("click", () => {
       journeyTime = 0;
+      dayTime=0; timePaused=false; timeToggle.textContent="Ⅱ Pause";
       manualNight = null;
       camera.position.set(0, initialY, initialZ);
       controls.reset();
@@ -457,14 +466,15 @@ import * as THREE from "three";
     const forwardButton = document.getElementById("stepForward");
     travelToggle.addEventListener("click", () => {
       autoTravel = !autoTravel;
-      travelToggle.textContent = autoTravel ? "Ⅱ Auto Travel" : "▶ Auto Travel";
+      travelToggle.textContent = autoTravel ? "Ⅱ Auto Walk" : "▶ Auto Walk";
       travelToggle.setAttribute("aria-pressed", String(autoTravel));
     });
     travelToggle.setAttribute("aria-pressed", "false");
     forwardButton.addEventListener("pointerdown", e => { forwardHeld = true; forwardButton.setPointerCapture(e.pointerId); });
     for (const event of ["pointerup", "pointercancel", "lostpointercapture"]) forwardButton.addEventListener(event, () => { forwardHeld = false; });
     window.addEventListener("keydown", e => {
-      if (/^(INPUT|TEXTAREA|BUTTON|SELECT)$/.test(e.target.tagName)) return;
+      if (/^(TEXTAREA|SELECT)$/.test(e.target.tagName) || (e.target.tagName === "INPUT" && e.target.type !== "range")) return;
+      if (e.target.type === "range" && e.code.startsWith("Arrow")) return;
       if (["KeyW","KeyA","KeyS","KeyD","ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(e.code)) { keys.add(e.code); e.preventDefault(); }
     });
     window.addEventListener("keyup", e => keys.delete(e.code));
@@ -510,9 +520,9 @@ import * as THREE from "three";
       const sec = now * 0.001;
 
       journeyTime += dt;
-      const autoNight = Math.min(1, Math.max(0, (journeyTime - 4.5) / 14.5));
-      const uNight = manualNight !== null ? manualNight : autoNight;
-      if (manualNight === null) slider.value = uNight.toFixed(3);
+      if(!timePaused) dayTime+=dt;
+      const uNight=Math.min(1,Math.max(0,(dayTime-4.5)/14.5));
+      slider.value=uNight.toFixed(3);
 
       clockEl.textContent = formatClock(uNight);
 

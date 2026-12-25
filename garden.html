@@ -98,6 +98,19 @@
       accent-color: #ffd480;
       cursor: pointer;
     }
+    .garden-clock, .chapter-hud-info { display: none; }
+    .chapter-hud {
+      width: min(900px, calc(100vw - 24px));
+      padding: 0;
+      background: none;
+      border: 0;
+      box-shadow: none;
+      backdrop-filter: none;
+    }
+    .chapter-hud-controls { width: 100%; justify-content: center; flex-wrap: nowrap; }
+    #stepForward, #replayGardenBtn, .chapter-hud-controls > a { display: none; }
+    .time-slider-wrap { flex: 1; min-width: 0; background: rgba(9, 12, 24, .8); }
+    .time-slider-wrap input[type="range"] { flex: 1; min-width: 30px; width: auto; }
   </style>
 </head>
 <body>
@@ -122,7 +135,8 @@
       <div class="chapter-hud-sub"><a href="https://sketchfab.com/3d-models/spaceship-clst-500-eea823df8fd149a1a657f09da0fb71b8" target="_blank" rel="noopener noreferrer">Spaceship CLST 500</a> by <a href="https://sketchfab.com/jungle_jim" target="_blank" rel="noopener noreferrer">Jungle Jim</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · Optimized and positioned</div>
     </div>
     <div class="chapter-hud-controls">
-      <button type="button" class="hud-pill" id="travelToggle" aria-pressed="false">▶ Auto Travel</button>
+      <button type="button" class="hud-pill" id="timeToggle" aria-pressed="false">Ⅱ Pause</button>
+      <button type="button" class="hud-pill" id="travelToggle" aria-pressed="false">▶ Auto Walk</button>
       <button type="button" class="hud-pill" id="stepForward" aria-label="Move forward">↑</button>
       <label class="time-slider-wrap">
         <span>Dusk</span>
