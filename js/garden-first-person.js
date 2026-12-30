@@ -23,6 +23,16 @@ export function createStandingView(THREE, camera, canvas) {
     canvas.addEventListener(name,e=>{ if(e.pointerId===pointer) pointer=null; });
   }
   function reset() { yaw=.035; pitch=.09; update(); }
+  function lookToward(point, dt) {
+    const dx=point.x-camera.position.x, dy=point.y-camera.position.y, dz=point.z-camera.position.z;
+    const targetYaw=Math.atan2(-dx,-dz);
+    const targetPitch=Math.atan2(dy,Math.hypot(dx,dz));
+    const deltaYaw=Math.atan2(Math.sin(targetYaw-yaw),Math.cos(targetYaw-yaw));
+    const blend=1-Math.exp(-5*Math.min(dt,.1));
+    yaw+=deltaYaw*blend;
+    pitch+=(Math.max(-1.1,Math.min(1.1,targetPitch))-pitch)*blend;
+    update();
+  }
   reset();
-  return {update,reset};
+  return {update,reset,lookToward};
 }

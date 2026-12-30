@@ -4,6 +4,8 @@ import * as THREE from "three";
     import { addGardenRover } from "./garden-rover.js";
     import { gardenBlocked } from "./garden-collisions.js";
     import { addGardenTrail } from "./garden-trail.js";
+    import { trailPoints } from "./garden-trail-route.js";
+    import { BUDDHA_X, BUDDHA_Z } from "./infinite-garden.js";
     import { addRidgeModel } from "./garden-ridge-model.js";
     import { addBuddhaStatues } from "./garden-buddha.js";
     import { addGardenSpaceship } from "./garden-spaceship.js";
@@ -134,6 +136,35 @@ import * as THREE from "three";
     const skyMesh = new THREE.Mesh(new THREE.SphereGeometry(140, 32, 24), skyMat);
     skyMesh.renderOrder = 1000;
     scene.add(skyMesh);
+
+    // Match the shader's moon direction and disc for click detection only.
+    const moonRaycaster=new THREE.Raycaster();
+    const moonPointer=new THREE.Vector2(), moonDirection=new THREE.Vector3();
+    let moonPointerDown=null;
+    function isMoonClick(event) {
+      const night=skyUniforms.uNight.value;
+      if(night<.4) return false;
+      const rect=renderer.domElement.getBoundingClientRect();
+      moonPointer.set((event.clientX-rect.left)/rect.width*2-1,
+        -(event.clientY-rect.top)/rect.height*2+1);
+      moonRaycaster.setFromCamera(moonPointer,camera);
+      const rise=THREE.MathUtils.smoothstep(night,.35,.95);
+      moonDirection.set(.46,THREE.MathUtils.lerp(-.08,.34,rise),-.82).normalize();
+      return moonRaycaster.ray.direction.dot(moonDirection)>=.9972;
+    }
+    renderer.domElement.addEventListener("pointerdown",event=>{
+      if(event.button===0) moonPointerDown=[event.clientX,event.clientY,isMoonClick(event)];
+    });
+    renderer.domElement.addEventListener("pointercancel",()=>{ moonPointerDown=null; });
+    renderer.domElement.addEventListener("pointerup",event=>{
+      const click=moonPointerDown && moonPointerDown[2] &&
+        Math.hypot(event.clientX-moonPointerDown[0],event.clientY-moonPointerDown[1])<7 && isMoonClick(event);
+      moonPointerDown=null;
+      if(!click) return;
+      if(window.parent!==window && new URLSearchParams(location.search).get("combined")==="1") {
+        window.parent.postMessage({type:"newyear:navigate",page:"bouquet"},"*");
+      } else location.href="bouquet.html";
+    });
 
     // Two occasional comets travel along different arcs in the distant sky.
     const cometGlowCanvas = document.createElement("canvas");
@@ -422,10 +453,16 @@ import * as THREE from "three";
     const slider = document.getElementById("timeSlider");
     let dayTime=0, timePaused=false;
     const timeToggle=document.getElementById("timeToggle");
+    const pauseTimeIcon=timeToggle.innerHTML;
+    const playTimeIcon='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8c0-.8.9-1.3 1.6-.8l11 7.2c.6.4.6 1.2 0 1.6L9.6 20c-.7.5-1.6 0-1.6-.8z"/></svg>';
+    function updateTimeToggle() {
+      timeToggle.innerHTML=timePaused ? playTimeIcon : pauseTimeIcon;
+      timeToggle.setAttribute("aria-label",timePaused ? "Play time" : "Pause time");
+      timeToggle.setAttribute("aria-pressed",String(timePaused));
+    }
     timeToggle.addEventListener("click",()=>{
       timePaused=!timePaused;
-      timeToggle.textContent=timePaused?"▶ Play":"Ⅱ Pause";
-      timeToggle.setAttribute("aria-pressed",String(timePaused));
+      updateTimeToggle();
     });
     const clockEl = document.getElementById("gardenClock");
     const povEl = document.getElementById("gardenPov");
@@ -437,7 +474,8 @@ import * as THREE from "three";
 
     document.getElementById("replayGardenBtn").addEventListener("click", () => {
       journeyTime = 0;
-      dayTime=0; timePaused=false; timeToggle.textContent="Ⅱ Pause";
+      setAutoWalk(false); trailComplete=false; approachPoint=null; routeIndex=0;
+      dayTime=0; timePaused=false; updateTimeToggle();
       manualNight = null;
       camera.position.set(0, initialY, initialZ);
       controls.reset();
@@ -462,12 +500,28 @@ import * as THREE from "three";
 
     const keys = new Set();
     let autoTravel = false, forwardHeld = false;
+    let routeIndex=0, approachPoint=null, trailComplete=false;
     const travelToggle = document.getElementById("travelToggle");
     const forwardButton = document.getElementById("stepForward");
+    function setAutoWalk(enabled) {
+      autoTravel=enabled;
+      travelToggle.textContent=enabled ? "Ⅱ Auto Walk" : "▶ Auto Walk";
+      travelToggle.setAttribute("aria-pressed",String(enabled));
+    }
+    function joinTrail() {
+      let best=Infinity;
+      for(let i=0;i<trailPoints.length-1;i++) {
+        const [x,z]=trailPoints[i], [nx,nz]=trailPoints[i+1];
+        const dx=nx-x,dz=nz-z;
+        const t=Math.max(0,Math.min(1,((camera.position.x-x)*dx+(camera.position.z-z)*dz)/(dx*dx+dz*dz)));
+        const px=x+t*dx,pz=z+t*dz;
+        const distance=(camera.position.x-px)**2+(camera.position.z-pz)**2;
+        if(distance<best) { best=distance; approachPoint=[px,pz]; routeIndex=i+1; }
+      }
+    }
     travelToggle.addEventListener("click", () => {
-      autoTravel = !autoTravel;
-      travelToggle.textContent = autoTravel ? "Ⅱ Auto Walk" : "▶ Auto Walk";
-      travelToggle.setAttribute("aria-pressed", String(autoTravel));
+      if(!autoTravel && !trailComplete) joinTrail();
+      setAutoWalk(!autoTravel);
     });
     travelToggle.setAttribute("aria-pressed", "false");
     forwardButton.addEventListener("pointerdown", e => { forwardHeld = true; forwardButton.setPointerCapture(e.pointerId); });
@@ -488,10 +542,28 @@ import * as THREE from "three";
         - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0);
       const r = (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0)
         - (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0);
-      const forward = f || r ? f : (autoTravel ? 0.45 : 0);
-      travelDelta.copy(travelDir).multiplyScalar(forward).addScaledVector(travelRight, r);
-      if (travelDelta.lengthSq() > 1) travelDelta.normalize();
-      travelDelta.multiplyScalar(Math.min(dt, 0.1) * 5);
+      if((f || r) && autoTravel) setAutoWalk(false);
+      travelDelta.copy(travelDir).multiplyScalar(f).addScaledVector(travelRight,r);
+      if(autoTravel && !trailComplete) {
+        let target=approachPoint || trailPoints[routeIndex];
+        while(target && Math.hypot(target[0]-camera.position.x,target[1]-camera.position.z)<.22) {
+          if(approachPoint) approachPoint=null;
+          else routeIndex++;
+          target=approachPoint || trailPoints[routeIndex];
+        }
+        if(!target) trailComplete=true;
+        else {
+          const dx=target[0]-camera.position.x,dz=target[1]-camera.position.z;
+          const distance=Math.hypot(dx,dz);
+          const step=Math.min(distance,2.25*Math.min(dt,.1));
+          travelDelta.set(dx/distance*step,0,dz/distance*step);
+        }
+      }
+      if(!autoTravel || trailComplete) {
+        if(autoTravel && trailComplete) travelDelta.copy(travelDir).multiplyScalar(.45);
+        if (travelDelta.lengthSq() > 1) travelDelta.normalize();
+        travelDelta.multiplyScalar(Math.min(dt, 0.1) * 5);
+      }
       // Small steps prevent crossing an obstacle during a slow frame.
       const steps=Math.max(1,Math.ceil(Math.hypot(travelDelta.x,travelDelta.z)/.12));
       const sx=travelDelta.x/steps, sz=travelDelta.z/steps;
@@ -512,6 +584,7 @@ import * as THREE from "three";
     }
 
     let last = performance.now();
+    const autoLook=new THREE.Vector3();
     function animate(now) {
       requestAnimationFrame(animate);
       const dt = Math.max(0, (now - last) * 0.001);
@@ -533,6 +606,12 @@ import * as THREE from "three";
       moveThroughGarden(dt);
       controls.update();
       camera.position.y = terrainHeight(camera.position.x, camera.position.z) + eyeHeight;
+      if(autoTravel && !trailComplete) {
+        const ahead=approachPoint || trailPoints[Math.min(routeIndex+4,trailPoints.length-1)];
+        if(routeIndex>=trailPoints.length-5) autoLook.set(BUDDHA_X,terrainHeight(BUDDHA_X,BUDDHA_Z)+1.5,BUDDHA_Z);
+        else autoLook.set(ahead[0],terrainHeight(ahead[0],ahead[1])+eyeHeight,ahead[1]);
+        controls.lookToward(autoLook,dt);
+      }
       skyMesh.position.copy(camera.position);
       landscape.update(camera.position.x, camera.position.z, sec, uNight);
 
