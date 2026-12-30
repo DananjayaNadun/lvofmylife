@@ -551,7 +551,11 @@ import * as THREE from "three";
           else routeIndex++;
           target=approachPoint || trailPoints[routeIndex];
         }
-        if(!target) trailComplete=true;
+        if(!target) {
+          trailComplete=true;
+          setAutoWalk(false);
+          travelDelta.set(0,0,0);
+        }
         else {
           const dx=target[0]-camera.position.x,dz=target[1]-camera.position.z;
           const distance=Math.hypot(dx,dz);
@@ -559,7 +563,7 @@ import * as THREE from "three";
           travelDelta.set(dx/distance*step,0,dz/distance*step);
         }
       }
-      if(!autoTravel || trailComplete) {
+      else {
         if(autoTravel && trailComplete) travelDelta.copy(travelDir).multiplyScalar(.45);
         if (travelDelta.lengthSq() > 1) travelDelta.normalize();
         travelDelta.multiplyScalar(Math.min(dt, 0.1) * 5);
