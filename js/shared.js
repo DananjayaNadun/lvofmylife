@@ -129,27 +129,6 @@
     }
   }
 
-  function buildNav(currentPageId, visitedMap) {
-    const nav = document.createElement("nav");
-    nav.className = "ny-nav";
-    nav.setAttribute("aria-label", "Chapters");
-
-    const linksWrap = document.createElement("div");
-    linksWrap.className = "ny-nav-links";
-    PAGES.forEach((p) => {
-      const a = document.createElement("a");
-      a.href = p.href;
-      a.className = "ny-nav-link";
-      if (p.id === currentPageId) a.classList.add("active");
-      if (visitedMap[p.id]) a.classList.add("is-visited");
-      a.innerHTML = `<span>${p.label}</span><span class="visited-dot" title="Visited"></span>`;
-      linksWrap.appendChild(a);
-    });
-    nav.appendChild(linksWrap);
-
-    document.body.prepend(nav);
-  }
-
   async function openCustomizeModal() {
     let backdrop = document.getElementById("nyCustomizeBackdrop");
     if (!backdrop) {
@@ -321,11 +300,8 @@
     }
     if (window.NYDB) {
       await window.NYDB.markVisited(pageId);
-      const visited = await window.NYDB.getVisited();
-      if (!combined) buildNav(pageId, visited);
       return await window.NYDB.getConfig();
     }
-    if (!combined) buildNav(pageId, {});
     return window.NY_DEFAULT_CONFIG || {};
   }
 
