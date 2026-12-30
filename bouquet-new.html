@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chapter III — Forever Bouquet &amp; Blue Butterfly</title>
+  <link rel="stylesheet" href="css/shared.css" />
+  <style>
+    body {
+      overflow: hidden;
+      background: #04050c;
+    }
+
+    #bouquetContainer {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .bouquet-note-card {
+      position: fixed;
+      top: 78px;
+      right: 20px;
+      z-index: 30;
+      width: min(310px, calc(100vw - 40px));
+      padding: 18px 20px;
+      display: none;
+    }
+
+    .bouquet-note-card.open {
+      display: block;
+    }
+
+    .bouquet-note-card h2 {
+      margin: 0 0 6px;
+      font-family: var(--font-display);
+      font-size: 1.45rem;
+      color: var(--rose-soft);
+    }
+
+    .bouquet-note-card p {
+      margin: 0 0 10px;
+      font-size: 0.88rem;
+      line-height: 1.55;
+      color: var(--text-soft);
+    }
+
+    .bouquet-note-card .sig {
+      font-family: var(--font-script);
+      font-size: 1.6rem;
+      color: var(--gold);
+    }
+    .chapter-hud { display: none; }
+  </style>
+</head>
+<body>
+  <div id="bouquetContainer"></div>
+
+  <aside class="glass-card bouquet-note-card" id="bouquetNoteCard">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+      <span style="font-size:0.7rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--gold);">Ribbon Gift Tag</span>
+      <button type="button" class="hud-pill" id="closeNoteBtn" style="padding:3px 9px;font-size:0.7rem;">Hide</button>
+    </div>
+    <h2 id="tagTitle">To My Favorite Person</h2>
+    <p id="tagMsg">Lilies, roses, and a blue butterfly — a bouquet that stays in bloom all through 2027.</p>
+    <div class="sig" id="tagSig">Yours Forever</div>
+  </aside>
+
+  <div class="chapter-hud">
+    <div class="chapter-hud-info">
+      <div class="chapter-hud-eyebrow">Chapter III · 3D Point-Cloud Sculpture</div>
+      <div class="chapter-hud-title">Forever Bouquet &amp; Blue Morpho</div>
+      <div class="chapter-hud-sub">Drag to rotate 360° · Scroll to zoom · Watch the stardust bloom</div>
+    </div>
+    <div class="chapter-hud-controls">
+      <button type="button" class="hud-pill" id="toggleNoteBtn">💌 Ribbon Note</button>
+      <button type="button" class="hud-pill" id="replayBouquetBtn">↻ Reassemble</button>
+      <a href="lanterns.html" class="hud-pill primary">Next: IV. 2027 Wishes →</a>
+    </div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/db.js"></script>
+  <script src="js/shared.js"></script>
+<script defer src="js/bouquet.bundle.js"></script>
+</body>
+</html>

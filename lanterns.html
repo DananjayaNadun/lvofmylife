@@ -35,7 +35,9 @@
       pointer-events: auto;
       position: relative;
       width: min(1200px, 100%);
-      padding: 12px 20px;
+      height: auto;
+      min-height: 0;
+      padding: 10px 20px;
       margin-top: 0;
       background: linear-gradient(180deg, rgba(16, 40, 62, 0.78) 0%, rgba(10, 24, 42, 0.84) 100%);
       border: 1.5px solid rgba(175, 228, 255, 0.45);
@@ -63,14 +65,6 @@
       z-index: 2;
     }
 
-    .wish-composer h1 {
-      margin: 0 0 4px;
-      font-family: var(--font-display);
-      font-size: 1.3rem;
-      color: #e9f7ff;
-      text-shadow: 0 2px 14px rgba(120, 210, 255, 0.35);
-    }
-
     .wish-composer p {
       margin: 0 0 7px;
       font-size: 0.84rem;
@@ -82,6 +76,7 @@
       flex-direction: column;
       gap: 5px;
     }
+    #toggleCapsuleBtn[hidden] { display: none; }
 
     .wish-row {
       display: flex;
@@ -195,11 +190,10 @@
     <div class="glass-card wish-composer" id="wishComposer">
       <canvas id="icePondCanvas"></canvas>
       <div class="wish-composer-inner">
-        <h1 id="lanternsTitle">2027 Wishes &amp; Time Capsule</h1>
-        <p id="lanternsSubtitle">Write a wish for our 2027 and release a lantern into the night sky. Saved safely in your browser.</p>
+        <p id="lanternsSubtitle">Make the sky more beautiful with your wishes.</p>
         <form class="wish-form" id="wishForm">
           <div class="wish-row">
-            <input class="wish-input" id="wishText" type="text" maxlength="90" placeholder="Write a 2027 wish, dream, or promise..." required />
+            <input class="wish-input" id="wishText" type="text" maxlength="90" placeholder="Write your wish..." required />
           </div>
           <div class="wish-row" style="align-items:center;justify-content:space-between;">
             <div class="color-pills" role="group" aria-label="Lantern glow color">
@@ -211,7 +205,7 @@
             <button type="submit" class="btn-primary" style="padding:10px 18px;font-size:0.86rem;">Release Lantern ✨</button>
           </div>
         </form>
-        <button type="button" class="hud-pill" id="toggleCapsuleBtn" style="margin-top:10px;">📜 View Saved Wishes</button>
+        <button type="button" class="hud-pill" id="toggleCapsuleBtn" hidden>📜 View Saved Wishes</button>
         <span id="wishCountLabel" hidden></span>
       </div>
     </div>
@@ -231,8 +225,8 @@
   <script>
     (async function () {
       const cfg = await window.NYShared.initShared("lanterns");
-      document.getElementById("lanternsTitle").textContent = cfg.lanternsTitle || "2027 Wishes & Time Capsule";
-      document.getElementById("lanternsSubtitle").textContent = cfg.lanternsSubtitle || "";
+      const oldSubtitle = "Write a wish for our 2027 and release a lantern into the night sky. Saved safely in your browser.";
+      document.getElementById("lanternsSubtitle").textContent = !cfg.lanternsSubtitle || cfg.lanternsSubtitle === oldSubtitle ? "Make the sky more beautiful with your wishes." : cfg.lanternsSubtitle;
 
       const PALETTES = {
         gold: { core: "#fff3c4", body: "#ffaa44", glow: "rgba(255, 190, 90, 0.45)" },
@@ -338,7 +332,6 @@
         renderDrawer();
         spawnLantern(saved, true);
         textEl.value = "";
-        window.NYShared.showToast("Lantern released & saved to 2027 Time Capsule!");
       });
 
       const drawer = document.getElementById("capsuleDrawer");
@@ -380,10 +373,12 @@
         ctx.fillStyle = "#080b19";
         ctx.beginPath();
         ctx.moveTo(0, horizonY);
-        for (let x = 0; x <= W; x += 40) {
+        for (let x = 0; x < W; x += 40) {
           const mh = Math.sin(x * 0.005) * 18 + Math.cos(x * 0.013) * 10;
           ctx.lineTo(x, horizonY - 12 - mh);
         }
+        const edgeHeight = Math.sin(W * 0.005) * 18 + Math.cos(W * 0.013) * 10;
+        ctx.lineTo(W, horizonY - 12 - edgeHeight);
         ctx.lineTo(W, horizonY);
         ctx.closePath();
         ctx.fill();
@@ -432,15 +427,6 @@
           ctx.arc(0, 9, 2.6 * flicker, 0, Math.PI * 2);
           ctx.fill();
           ctx.restore();
-
-          // Wish caption floating softly beside lantern
-          if (l.showLabel && l.y < horizonY - 20 && l.y > 70) {
-            ctx.font = "500 12px 'Plus Jakarta Sans', sans-serif";
-            ctx.fillStyle = "rgba(255, 244, 224, 0.72)";
-            ctx.textAlign = "center";
-            const short = l.text.length > 36 ? l.text.slice(0, 34) + "…" : l.text;
-            ctx.fillText(short, l.x, l.y + 28 * sc);
-          }
 
           // Water reflection
           const ry = horizonY + (horizonY - l.y) * 0.42;

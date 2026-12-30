@@ -354,7 +354,6 @@
   <main class="hub-main">
     <section class="hero">
       <p class="hero-script" id="heroForName">For My Love</p>
-      <h1 class="hero-title" id="heroTitle">Happy New Year 2027</h1>
 
       <div class="glass-card countdown-wrap">
         <div class="countdown-grid" id="countdownGrid">
@@ -395,7 +394,6 @@
       function applyConfig(c) {
         activeConfig = c;
         document.getElementById("heroForName").textContent = `For ${c.herName || "My Love"}`;
-        document.getElementById("heroTitle").textContent = c.heroTitle || "Happy New Year 2027";
         document.getElementById("letterTitle").textContent = c.loveLetterTitle || "For You, On This Midnight";
         const bodyEl = document.getElementById("letterBody");
         bodyEl.innerHTML = "";

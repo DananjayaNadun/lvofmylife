@@ -11,8 +11,36 @@
   ];
 
   let audioCtx = null;
+  let musicGain = null;
   let musicRunning = false;
   let musicTimer = null;
+  let musicPaused = false;
+  try { musicPaused = localStorage.getItem("ny-music-paused") === "1"; } catch {}
+
+  function initMusicControl() {
+    if (document.getElementById("nyMusicToggle")) return;
+    const button = document.createElement("button");
+    button.id = "nyMusicToggle";
+    button.type = "button";
+    button.className = "ny-music-toggle";
+    function updateButton() {
+      button.innerHTML = musicPaused
+        ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4.8c0-.8.9-1.3 1.6-.8l11 7.2c.6.4.6 1.2 0 1.6L9.6 20c-.7.5-1.6 0-1.6-.8z"/></svg>'
+        : '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="4" width="4" height="16" rx="1.8"/><rect x="13.5" y="4" width="4" height="16" rx="1.8"/></svg>';
+      button.setAttribute("aria-label", musicPaused ? "Play background music" : "Pause background music");
+      button.setAttribute("aria-pressed", String(musicPaused));
+      button.title = musicPaused ? "Play background music" : "Pause background music";
+    }
+    button.addEventListener("click", () => {
+      musicPaused = !musicPaused;
+      try { localStorage.setItem("ny-music-paused", musicPaused ? "1" : "0"); } catch {}
+      if (musicPaused) stopMusic();
+      else startMusic();
+      updateButton();
+    });
+    updateButton();
+    document.body.appendChild(button);
+  }
 
   function showToast(msg) {
     let toast = document.querySelector(".ny-toast");
@@ -29,7 +57,7 @@
 
   // Gentle procedural music-box & warm pad synthesizer (100% offline/no external MP3s)
   function startMusic() {
-    if (musicRunning) return;
+    if (musicPaused || musicRunning) return;
     const AudioContext = window.AudioContext || window.webkitAudioContext;
     if (!AudioContext) {
       showToast("Audio not supported in this browser");
@@ -42,6 +70,11 @@
       }).catch(() => {});
       return;
     }
+    if (!musicGain) {
+      musicGain = audioCtx.createGain();
+      musicGain.connect(audioCtx.destination);
+    }
+    musicGain.gain.setTargetAtTime(1, audioCtx.currentTime, 0.02);
     musicRunning = true;
 
     // Warm romantic pentatonic progression (C maj9 -> Am9 -> F maj7 -> G6)
@@ -64,7 +97,7 @@
       gain.gain.exponentialRampToValueAtTime(gainVal, now + 0.08);
       gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
       osc.connect(gain);
-      gain.connect(audioCtx.destination);
+      gain.connect(musicGain);
       osc.start(now);
       osc.stop(now + dur + 0.05);
     }
@@ -87,6 +120,9 @@
   function stopMusic(btn) {
     musicRunning = false;
     clearTimeout(musicTimer);
+    if (musicGain && audioCtx) {
+      musicGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+    }
     if (btn) {
       btn.classList.remove("playing");
       btn.innerHTML = "♪ Sound";
@@ -275,6 +311,7 @@
     }
     // Browsers may require a first interaction before allowing audio.
     if (!combined) {
+      initMusicControl();
       startMusic();
       document.addEventListener("pointerdown", startMusic, { once: true });
       document.addEventListener("keydown", startMusic, { once: true });
@@ -295,6 +332,7 @@
   window.NYShared = {
     initShared,
     startMusic,
+    initMusicControl,
     showToast,
     openCustomizeModal
   };

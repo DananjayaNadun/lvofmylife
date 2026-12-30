@@ -8,13 +8,9 @@
   <style>
     html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #080b16; }
     #pageView { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
-    .ny-nav { z-index: 100; max-width: calc(100vw - 20px); }
   </style>
 </head>
 <body>
-  <nav class="ny-nav" aria-label="Chapters">
-    <div class="ny-nav-links" id="chapterLinks"></div>
-  </nav>
   <iframe id="pageView" title="New Year experience" allow="autoplay; fullscreen"></iframe>
   <script src="js/shared.js"></script>
   <script>
@@ -26,28 +22,13 @@
       { id: "lanterns", file: "lanterns.html", label: "IV. Wishes" }
     ];
     const view = document.getElementById("pageView");
-    const links = document.getElementById("chapterLinks");
     let current = "";
-    for (const page of pages) {
-      const link = document.createElement("a");
-      link.className = "ny-nav-link";
-      link.href = "#" + page.id;
-      link.textContent = page.label;
-      link.dataset.page = page.id;
-      links.appendChild(link);
-    }
     function showPage() {
       const id = location.hash.slice(1);
       const page = pages.find(p => p.id === id) || pages[0];
       if (current === page.id) return;
       current = page.id;
       view.src = page.file + "?combined=1";
-      for (const link of links.children) {
-        const active = link.dataset.page === current;
-        link.classList.toggle("active", active);
-        if (active) link.setAttribute("aria-current", "page");
-        else link.removeAttribute("aria-current");
-      }
     }
     window.addEventListener("hashchange", showPage);
     window.addEventListener("message", event => {
@@ -57,6 +38,7 @@
         location.hash = event.data.page;
       }
     });
+    window.NYShared.initMusicControl();
     window.NYShared.startMusic();
     document.addEventListener("pointerdown", window.NYShared.startMusic);
     document.addEventListener("keydown", window.NYShared.startMusic);

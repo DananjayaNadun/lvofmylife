@@ -34,6 +34,6 @@ window.NY_DEFAULT_CONFIG = {
   bouquetTagMessage: "Lilies, roses, and a blue butterfly — a bouquet that stays in bloom all through 2027.",
 
   // Page 4: Sky Lanterns
-  lanternsTitle: "2027 Wishes & Time Capsule",
-  lanternsSubtitle: "Write a wish for our 2027 and release a lantern into the night sky. Saved safely in your browser."
+  lanternsTitle: "Wishes for the Sky",
+  lanternsSubtitle: "Make the sky more beautiful with your wishes."
 };
