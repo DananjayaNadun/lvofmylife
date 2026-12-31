@@ -111,20 +111,57 @@
       color: var(--text-muted);
     }
 
-    .midnight-banner {
+    .midnight-dot-row {
       display: none;
-      padding: 10px 20px;
-      border-radius: 999px;
-      background: linear-gradient(135deg, rgba(255, 212, 128, 0.22), rgba(255, 143, 184, 0.22));
-      border: 1px solid var(--border-glow);
-      color: #fff2d6;
-      font-family: var(--font-display);
-      font-size: 1.25rem;
-      font-weight: 600;
+      justify-content: center;
+      align-items: center;
+      margin: -12px 0 10px;
     }
 
-    .midnight-banner.active {
-      display: inline-block;
+    .midnight-dot-row.active {
+      display: flex;
+    }
+
+    .midnight-dot {
+      display: grid;
+      place-items: center;
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      text-decoration: none;
+    }
+
+    .midnight-dot::before {
+      content: "";
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.78);
+      animation: midnightDotBlink 1.4s ease-in-out infinite;
+    }
+
+    .midnight-dot:focus-visible {
+      outline: 2px solid rgba(255, 255, 255, 0.8);
+      outline-offset: 2px;
+    }
+
+    @keyframes midnightDotBlink {
+      0%, 100% {
+        opacity: 1;
+        box-shadow: 0 0 10px 2px rgba(255, 255, 255, 0.8);
+      }
+      50% {
+        opacity: 0.12;
+        box-shadow: 0 0 2px rgba(255, 255, 255, 0.12);
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .midnight-dot::before {
+        animation: none;
+        opacity: 0.9;
+      }
     }
 
     .hero-cta-row {
@@ -465,7 +502,10 @@
           <div class="cd-box"><div class="cd-num" id="cdMins">00</div><div class="cd-label">Minutes</div></div>
           <div class="cd-box"><div class="cd-num" id="cdSecs">00</div><div class="cd-label">Seconds</div></div>
         </div>
-        <div class="midnight-banner" id="midnightBanner">✨ Welcome to 2027, My Love ✨</div>
+      </div>
+
+      <div class="midnight-dot-row" id="midnightDotRow">
+        <a class="midnight-dot" id="midnightDot" href="fireworks.html" aria-label="Continue to fireworks" title="Continue to fireworks"></a>
       </div>
 
       <div class="hero-cta-row">
@@ -579,23 +619,46 @@
         document.getElementById("letterTitle").textContent = c.loveLetterTitle || "For You, On This Midnight";
         document.getElementById("letterSignoff").textContent = c.loveLetterSignoff || "Happy 2027, always & forever,";
         document.getElementById("letterSignature").textContent = c.yourName || "Yours Forever";
-        document.getElementById("midnightBanner").textContent = `✨ Welcome to 2027, ${c.herName || "My Love"} ✨`;
       }
 
       applyConfig(cfg);
       window.addEventListener("ny-config-updated", (e) => applyConfig(e.detail));
 
-      // Mark visited badges on portal cards
-      const visited = await window.NYDB.getVisited();
-      document.querySelectorAll(".chapter-card[data-page]").forEach((card) => {
-        if (visited[card.dataset.page]) card.classList.add("is-visited");
+      // Mark visited badges on portal cards + track whether every chapter has been viewed
+      const CHAPTER_PAGES = ["fireworks", "garden", "bouquet", "lanterns"];
+      const MIDNIGHT_DOT_DELAY_MS = 60 * 1000;
+      const dotRow = document.getElementById("midnightDotRow");
+      let hasViewedAllChapters = false;
+
+      async function refreshVisited() {
+        let visited = {};
+        try {
+          visited = await window.NYDB.getVisited();
+        } catch {}
+        document.querySelectorAll(".chapter-card[data-page]").forEach((card) => {
+          if (visited[card.dataset.page]) card.classList.add("is-visited");
+        });
+        hasViewedAllChapters = CHAPTER_PAGES.every((page) => Boolean(visited[page]));
+      }
+      await refreshVisited();
+      window.addEventListener("focus", refreshVisited);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) refreshVisited();
       });
 
       // Countdown Timer
       let navigatedToFireworks = false;
+      function goToFireworks() {
+        if (window.parent !== window && new URLSearchParams(location.search).get("combined") === "1") {
+          window.parent.postMessage({ type: "newyear:navigate", page: "fireworks" }, "*");
+        } else {
+          location.replace("fireworks.html");
+        }
+      }
       function updateCountdown() {
         const target = new Date(activeConfig.targetDateISO || "2027-01-01T00:00:00").getTime();
-        const remaining = Math.max(0, target - Date.now());
+        const now = Date.now();
+        const remaining = Math.max(0, target - now);
         const diff = forceMidnight ? 0 : Math.ceil(remaining / 1000) * 1000;
         const d = Math.floor(diff / 86400000);
         const h = Math.floor((diff % 86400000) / 3600000);
@@ -606,16 +669,14 @@
         document.getElementById("cdMins").textContent = String(m).padStart(2, "0");
         document.getElementById("cdSecs").textContent = String(s).padStart(2, "0");
 
-        const banner = document.getElementById("midnightBanner");
-        if (diff === 0) banner.classList.add("active");
-        else banner.classList.remove("active");
-        if (!forceMidnight && remaining === 0 && !navigatedToFireworks) {
+        // Once a minute has passed after midnight, reveal the blinking white dot under the countdown box.
+        dotRow.classList.toggle("active", now >= target + MIDNIGHT_DOT_DELAY_MS);
+
+        // Auto-open Fireworks at midnight, unless every chapter has already been viewed
+        // (returning visitors then stay on the 00 00 00 00 countdown page).
+        if (!forceMidnight && remaining === 0 && !navigatedToFireworks && !hasViewedAllChapters) {
           navigatedToFireworks = true;
-          if (window.parent !== window && new URLSearchParams(location.search).get("combined") === "1") {
-            window.parent.postMessage({ type: "newyear:navigate", page: "fireworks" }, "*");
-          } else {
-            location.replace("fireworks.html");
-          }
+          goToFireworks();
         }
       }
       updateCountdown();
