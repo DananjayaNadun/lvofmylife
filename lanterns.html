@@ -281,18 +281,49 @@
         });
       }
 
-      // Seed romantic default wishes if DB is empty
-      let wishes = await window.NYDB.getWishes();
-      if (wishes.length === 0) {
-        await window.NYDB.addWish("More midnight laughs & late-night drives in 2027", cfg.yourName || "Me", "gold");
-        await window.NYDB.addWish("Every dream you carry this year comes true", cfg.yourName || "Me", "rose");
-        await window.NYDB.addWish("Happy New Year 2027, my favorite human", cfg.herName || "Us", "violet");
-        wishes = await window.NYDB.getWishes();
+      const FAKE_LANTERNS = [
+        { id: "seed-1", text: "More midnight laughs & late-night drives in 2027", author: cfg.yourName || "Me", color: "gold" },
+        { id: "seed-2", text: "Every dream you carry this year comes true", author: cfg.yourName || "Me", color: "rose" },
+        { id: "seed-3", text: "Happy New Year 2027, my favorite human", author: cfg.herName || "Us", color: "violet" }
+      ];
+      // Always keep the ambient fake lanterns floating in the sky immediately
+      FAKE_LANTERNS.forEach((w) => spawnLantern(w, false));
+
+      async function loadWishes() {
+        try {
+          const res = await fetch("/api/wishes", { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data.wishes)) return data.wishes;
+          }
+        } catch {}
+        try {
+          const res = await fetch("data/wishes.json", { cache: "no-store" });
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data)) return data;
+          }
+        } catch {}
+        return FAKE_LANTERNS.slice();
       }
-      wishes.slice(0, 14).forEach((w) => spawnLantern(w, false));
+
+      let wishes = await loadWishes();
+      const fakeTexts = new Set(FAKE_LANTERNS.map((w) => w.text));
+      wishes
+        .filter((w) => !fakeTexts.has(w.text))
+        .slice(0, 14)
+        .forEach((w) => spawnLantern(w, false));
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
 
       function renderDrawer() {
-        document.getElementById("wishCountLabel").textContent = `${wishes.length} wish${wishes.length === 1 ? "" : "es"} stored in Chrome IndexedDB`;
+        document.getElementById("wishCountLabel").textContent = `${wishes.length} wish${wishes.length === 1 ? "" : "es"} stored`;
         const list = document.getElementById("capsuleList");
         list.innerHTML = "";
         if (!wishes.length) {
@@ -304,34 +335,61 @@
           item.className = "capsule-item";
           const pal = PALETTES[w.color] || PALETTES.gold;
           item.style.borderLeft = `3px solid ${pal.body}`;
-          const dateStr = new Date(w.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+          const dateStr = w.createdAt
+            ? new Date(w.createdAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })
+            : "";
+          const metaParts = [`— ${escapeHtml(w.author || "Visitor")}`];
+          if (w.country) metaParts.push(escapeHtml(w.country));
+          if (dateStr) metaParts.push(dateStr);
           item.innerHTML = `
-            <div>“${w.text.replace(/</g, "&lt;")}”</div>
+            <div>“${escapeHtml(w.text)}”</div>
             <div class="capsule-meta">
-              <span>— ${w.author.replace(/</g, "&lt;")} · ${dateStr}</span>
-              <button type="button" class="capsule-del" data-id="${w.id}">Remove</button>
+              <span>${metaParts.join(" · ")}</span>
             </div>
           `;
-          item.querySelector(".capsule-del").addEventListener("click", async () => {
-            await window.NYDB.deleteWish(w.id);
-            wishes = await window.NYDB.getWishes();
-            renderDrawer();
-          });
           list.appendChild(item);
         });
       }
       renderDrawer();
 
-      document.getElementById("wishForm").addEventListener("submit", async (e) => {
+      const wishForm = document.getElementById("wishForm");
+      const submitBtn = wishForm.querySelector('button[type="submit"]');
+      wishForm.addEventListener("submit", async (e) => {
         e.preventDefault();
         const textEl = document.getElementById("wishText");
         const text = textEl.value.trim();
         if (!text) return;
-        const saved = await window.NYDB.addWish(text, cfg.herName || "Us", selectedColor);
-        wishes = await window.NYDB.getWishes();
-        renderDrawer();
-        spawnLantern(saved, true);
+
+        const author = cfg.herName || "Visitor";
+        const optimisticWish = {
+          id: `temp-${Date.now()}`,
+          text,
+          author,
+          color: selectedColor,
+          createdAt: new Date().toISOString()
+        };
+        spawnLantern(optimisticWish, true);
         textEl.value = "";
+        submitBtn.disabled = true;
+
+        try {
+          const res = await fetch("/api/wishes", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ text, author, color: selectedColor })
+          });
+          const data = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            console.error("Failed to save lantern wish:", data.error || res.status);
+          } else if (Array.isArray(data.wishes)) {
+            wishes = data.wishes;
+            renderDrawer();
+          }
+        } catch (err) {
+          console.error("Failed to save lantern wish:", err);
+        } finally {
+          submitBtn.disabled = false;
+        }
       });
 
       const drawer = document.getElementById("capsuleDrawer");
