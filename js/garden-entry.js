@@ -54,6 +54,16 @@ import * as THREE from "three";
         uniform float uTime;
         varying vec3 vDir;
 
+        // ===== Physical Sky Scattering (al-ro/volumetrics) =====
+        const float PI = 3.14159265;
+        const float PLANET_RADIUS = 6371e3;
+        const float ATMO_RADIUS = 6471e3;
+        const float SCALE_HEIGHT = 8000.0;
+        const vec3 RAYLEIGH_COEFF = vec3(5.802, 13.558, 33.1) * 1e-6;
+        const vec3 OZONE_COEFF = vec3(0.650, 1.881, 0.085) * 3e-6;
+        const vec3 ATMO_SIGMA_S = RAYLEIGH_COEFF;
+        const vec3 ATMO_SIGMA_T = RAYLEIGH_COEFF + OZONE_COEFF;
+
         float hash(vec2 p) {
           return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
         }
@@ -66,37 +76,117 @@ import * as THREE from "three";
                      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0)), f.x), f.y);
         }
 
+        float fbmCloud(vec2 p) {
+          float n = 0.54 * cloudNoise(p);
+          n += 0.27 * cloudNoise(p * 2.07 + 13.4);
+          n += 0.13 * cloudNoise(p * 4.13 - 8.2);
+          n += 0.06 * cloudNoise(p * 8.19 + 4.7);
+          return n;
+        }
+
         float cloudDensity(vec2 p, float layer) {
-          float n = 0.58 * cloudNoise(p);
-          n += 0.28 * cloudNoise(p * 2.03 + 13.4);
-          n += 0.14 * cloudNoise(p * 4.07 - 8.2);
-          float profile = sin(layer * 3.14159265);
-          return max(0.0, n - mix(0.68, 0.43, profile)) * profile;
+          float base = fbmCloud(p);
+          float detail = cloudNoise(p * 5.2 - vec2(uTime * 0.03, uTime * 0.015));
+          float profile = sin(layer * PI);
+          float d = max(0.0, base - mix(0.66, 0.42, profile)) * profile;
+          return max(0.0, d - detail * 0.11) * 1.45;
+        }
+
+        float RayleighPhase(float cosTheta) {
+          return (3.0 / (16.0 * PI)) * (1.0 + cosTheta * cosTheta);
+        }
+
+        float HenyeyGreenstein(float g, float cosTheta) {
+          return (1.0 / (4.0 * PI)) * ((1.0 - g * g) / pow(max(0.001, 1.0 + g * g - 2.0 * g * cosTheta), 1.5));
+        }
+
+        vec3 multipleOctavesCloud(float density, float cosTheta, vec3 sigmaT) {
+          vec3 radiance = vec3(0.0);
+          float a = 1.0, b = 1.0, c = 1.0;
+          for (int i = 0; i < 4; i++) {
+            float phase = mix(HenyeyGreenstein(-0.1 * c, cosTheta), HenyeyGreenstein(0.3 * c, cosTheta), 0.7);
+            radiance += b * phase * exp(-sigmaT * density * a);
+            a *= 0.22;
+            b *= 0.52;
+            c *= 0.5;
+          }
+          return radiance;
+        }
+
+        vec2 sphereIntersect(vec3 start, vec3 dir, float radius) {
+          float a = dot(dir, dir);
+          float b = 2.0 * dot(dir, start);
+          float c = dot(start, start) - (radius * radius);
+          float d = (b * b) - 4.0 * a * c;
+          if (d < 0.0) return vec2(1e5, -1e5);
+          return vec2((-b - sqrt(d)) / (2.0 * a), (-b + sqrt(d)) / (2.0 * a));
+        }
+
+        float getAtmoLightDensity(vec3 org, vec3 sunDir) {
+          float stepL = sphereIntersect(org, sunDir, ATMO_RADIUS).y / 6.0;
+          float densityLight = 0.0;
+          for (int j = 0; j < 6; j++) {
+            float hL = max(0.0, length(org + sunDir * (float(j) + 0.5) * stepL) - PLANET_RADIUS);
+            densityLight += exp(-hL / SCALE_HEIGHT);
+          }
+          return densityLight * stepL;
+        }
+
+        vec3 ACESFilm(vec3 x) {
+          return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+        }
+
+        vec3 raymarchAtmosphere(vec3 rayDir, vec3 sunDir, vec3 sunColor, float sunStrength) {
+          vec3 camPos = vec3(0.0, PLANET_RADIUS + 40.0, 0.0);
+          float end = sphereIntersect(camPos, rayDir, ATMO_RADIUS).y;
+          float stepS = end / 10.0;
+          vec3 samplePoint = camPos;
+          vec3 totalTransmittance = vec3(1.0);
+          vec3 radiance = vec3(0.0);
+          float cosTheta = dot(rayDir, sunDir);
+          float phase = RayleighPhase(cosTheta);
+
+          for (int i = 0; i < 10; i++) {
+            samplePoint += stepS * rayDir;
+            float height = max(0.0, length(samplePoint) - PLANET_RADIUS);
+            float density = exp(-height / SCALE_HEIGHT);
+            vec2 lightPlanet = sphereIntersect(samplePoint, sunDir, PLANET_RADIUS * 0.96);
+            bool occluded = (lightPlanet.x <= lightPlanet.y) && lightPlanet.x > 0.0;
+            vec3 inscatter = vec3(0.0);
+            if (!occluded) {
+              inscatter = sunStrength * sunColor * exp(-ATMO_SIGMA_T * getAtmoLightDensity(samplePoint, sunDir));
+            }
+            totalTransmittance *= exp(-ATMO_SIGMA_T * density * stepS);
+            radiance += totalTransmittance * ATMO_SIGMA_S * density * phase * inscatter * stepS;
+          }
+          return radiance;
         }
 
         void main() {
-          float h = clamp(vDir.y, 0.0, 1.0);
-          // Golden sunset gradient
-          vec3 goldenTop = vec3(0.45, 0.42, 0.62);
-          vec3 goldenMid = vec3(0.96, 0.62, 0.48);
-          vec3 goldenHorizon = vec3(1.0, 0.80, 0.54);
-          vec3 daySky = mix(goldenHorizon, mix(goldenMid, goldenTop, pow(h, 0.65)), smoothstep(0.0, 0.55, h));
+          vec3 rayDir = normalize(vDir);
+          float h = clamp(rayDir.y, 0.0, 1.0);
 
-          // Rose dusk gradient
-          vec3 duskTop = vec3(0.14, 0.11, 0.28);
-          vec3 duskHor = vec3(0.84, 0.40, 0.48);
-          vec3 duskSky = mix(duskHor, duskTop, pow(h, 0.55));
+          // Sun dips from golden sunset across dusk into midnight
+          float sunElev = mix(0.075, -0.18, smoothstep(0.0, 0.85, uNight));
+          vec3 sunDir = normalize(vec3(-0.55, sunElev, -0.82));
+          vec3 sunColor = mix(vec3(1.0, 0.78, 0.56), vec3(0.95, 0.42, 0.36), smoothstep(0.0, 0.55, uNight));
+          float sunStrength = mix(22.0, 5.0, smoothstep(0.0, 0.8, uNight));
 
-          // Deep starry night gradient
-          vec3 nightTop = vec3(0.02, 0.03, 0.08);
-          vec3 nightHor = vec3(0.09, 0.10, 0.22);
-          vec3 nightSky = mix(nightHor, nightTop, pow(h, 0.55));
+          vec3 atmoRaw = raymarchAtmosphere(vec3(rayDir.x, max(rayDir.y, 0.015), rayDir.z), sunDir, sunColor, sunStrength);
+          vec3 atmoSky = pow(ACESFilm(atmoRaw * 1.15), vec3(1.0 / 2.2));
 
-          vec3 sky = mix(daySky, duskSky, smoothstep(0.0, 0.48, uNight));
-          sky = mix(sky, nightSky, smoothstep(0.42, 0.92, uNight));
+          // Blend physical atmosphere smoothly with romantic rose dusk & deep starry night
+          vec3 roseDusk = mix(vec3(0.76, 0.36, 0.46), vec3(0.12, 0.10, 0.25), pow(h, 0.55));
+          vec3 nightSky = mix(vec3(0.07, 0.09, 0.20), vec3(0.018, 0.024, 0.068), pow(h, 0.55));
+          vec3 sky = mix(atmoSky, roseDusk, smoothstep(0.18, 0.55, uNight) * (1.0 - smoothstep(0.55, 0.92, uNight)) * 0.58);
+          sky = mix(sky, nightSky, smoothstep(0.45, 0.94, uNight));
+
+          // Solar glow near setting sun
+          float sunDot = dot(rayDir, sunDir);
+          sky += sunColor * smoothstep(0.996, 0.9997, sunDot) * (1.0 - smoothstep(0.18, 0.52, uNight)) * 1.6;
 
           // Stars appear as night deepens
-          vec2 starUV = floor(vDir.xz / max(0.15, vDir.y + 0.25) * 140.0);
+          vec2 starUV = floor(rayDir.xz / max(0.15, rayDir.y + 0.25) * 140.0);
           float starSeed = hash(starUV);
           float starMask = step(0.992, starSeed) * smoothstep(0.04, 0.35, h) * smoothstep(0.35, 0.85, uNight);
           float twinkle = 0.6 + 0.4 * sin(uTime * 2.5 + starSeed * 60.0);
@@ -104,30 +194,46 @@ import * as THREE from "three";
 
           // Rising Moon
           vec3 moonDir = normalize(vec3(0.46, mix(-0.08, 0.34, smoothstep(0.35, 0.95, uNight)), -0.82));
-          float mDot = dot(normalize(vDir), moonDir);
+          float mDot = dot(rayDir, moonDir);
           float moonDisc = smoothstep(0.9972, 0.9982, mDot);
           float moonHalo = pow(max(0.0, mDot), 48.0) * 0.48;
           float moonVis = smoothstep(0.32, 0.72, uNight);
           sky += (vec3(1.0, 0.97, 0.90) * moonDisc * 1.4 + vec3(0.75, 0.82, 1.0) * moonHalo) * moonVis;
 
-          // March through a shallow cloud layer, accumulating light and opacity.
-          float cloudVisibility = smoothstep(0.10, 0.30, h);
+          // Volumetric Clouds with Henyey-Greenstein & Multi-Octave Scattering (al-ro/volumetrics)
+          float cloudVisibility = smoothstep(0.08, 0.28, h);
           if (cloudVisibility > 0.0) {
-            vec2 plane = vDir.xz / max(h, 0.12) * 1.65;
+            vec2 plane = rayDir.xz / max(h, 0.12) * 1.55;
             plane += vec2(uTime * 0.012, uTime * 0.004);
+            vec3 lightDir2D = mix(sunDir, moonDir, smoothstep(0.38, 0.75, uNight));
+            float cosLight = dot(rayDir, lightDir2D);
+            vec3 cloudLightCol = mix(vec3(1.0, 0.78, 0.58), vec3(0.54, 0.66, 0.94), uNight);
+            vec3 ambientCloud = mix(vec3(0.44, 0.32, 0.42), vec3(0.09, 0.12, 0.22), uNight);
+            vec3 cloudSigmaT = vec3(0.85, 0.88, 0.95);
+
             float transmission = 1.0;
             vec3 scattered = vec3(0.0);
-            vec3 warmCloud = mix(vec3(1.0, 0.72, 0.55), vec3(0.30, 0.34, 0.50), uNight);
-            for (int j = 0; j < 10; j++) {
-              float layer = (float(j) + 0.5) / 10.0;
-              vec2 samplePoint = plane * (0.85 + layer * 0.30) + vec2(layer * 0.38, layer * 0.19);
+            for (int j = 0; j < 12; j++) {
+              float layer = (float(j) + 0.5) / 12.0;
+              vec2 samplePoint = plane * (0.85 + layer * 0.30) + vec2(layer * 0.34, layer * 0.17);
               float density = cloudDensity(samplePoint, layer);
-              float alpha = 1.0 - exp(-density * 0.85);
-              vec3 lit = warmCloud * mix(0.65, 1.15, layer);
-              scattered += transmission * alpha * lit;
-              transmission *= 1.0 - alpha;
+              if (density > 0.002) {
+                // Light ray self-shadowing step toward sun/moon
+                float lightDepth = 0.0;
+                for (int ls = 1; ls <= 3; ls++) {
+                  float lLayer = min(0.98, layer + float(ls) * 0.14);
+                  vec2 lSample = samplePoint + lightDir2D.xz * float(ls) * 0.11;
+                  lightDepth += cloudDensity(lSample, lLayer) * 0.35;
+                }
+                vec3 multiLit = multipleOctavesCloud(lightDepth, cosLight, cloudSigmaT);
+                vec3 stepLit = cloudLightCol * multiLit * 2.4 + ambientCloud * mix(0.6, 1.1, layer);
+                float alpha = 1.0 - exp(-density * 0.75);
+                scattered += transmission * alpha * stepLit;
+                transmission *= 1.0 - alpha;
+                if (transmission < 0.02) break;
+              }
             }
-            sky = mix(sky, sky * transmission + scattered, cloudVisibility * mix(0.85, 0.48, uNight));
+            sky = mix(sky, sky * transmission + scattered, cloudVisibility * mix(0.88, 0.54, uNight));
           }
           gl_FragColor = vec4(sky, 1.0);
         }
@@ -431,20 +537,106 @@ import * as THREE from "three";
     wildlife.add(new THREE.Points(signGeo, signCore), new THREE.Points(signGeo, signHalo));
     const driftingFireflies = [];
     const primes = [3, 5, 7, 11, 13, 17];
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < 16; i++) {
       const material = new THREE.SpriteMaterial({
         map: glowTexture, transparent: true, blending: THREE.AdditiveBlending,
+        color: i % 3 === 0 ? 0xffd800 : 0xfeff9c,
         depthWrite: false, opacity: 0
       });
       const sprite = new THREE.Sprite(material);
-      const start = new THREE.Vector3((Math.random() - 0.5) * 14, 0.8 + Math.random() * 3.8, (Math.random() - 0.5) * 14);
+      const start = new THREE.Vector3((Math.random() - 0.5) * 16, 0.7 + Math.random() * 4.2, (Math.random() - 0.5) * 16);
       sprite.position.copy(start);
       sprite.scale.setScalar(0.28 + Math.random() * 0.18);
       wildlife.add(sprite);
       driftingFireflies.push({ sprite, from: start.clone(), to: start.clone(),
         prime: primes[i % primes.length], nextMove: 1 + Math.random() * 5,
-        moveStart: 0, blinkOffset: Math.random() * 17 });
+        moveStart: 0, blinkOffset: Math.random() * 17, doubleBlink: i % 2 === 0 });
     }
+
+    // ===== Prime-Timed Blooming Glowing Flowers (from flowers-fireflies gist) =====
+    const GIST_FLOWER_STYLES = {
+      3:  { colors: [0xff7eb9, 0xff5c9f], petals: 5, size: 0.24, center: 0xffea00 },
+      5:  { colors: [0x7afcff, 0x00d8ff], petals: 6, size: 0.22, center: 0xffcc00 },
+      7:  { colors: [0xfeff9c, 0xffd800], petals: 8, size: 0.28, center: 0xff9900 },
+      11: { colors: [0xff9a3c, 0xff6e00], petals: 5, size: 0.26, center: 0xffe066 },
+      13: { colors: [0xff65a3, 0xff006e], petals: 7, size: 0.21, center: 0xffe600 },
+      17: { colors: [0xe2a9ff, 0xc840ff], petals: 6, size: 0.29, center: 0xffdf00 }
+    };
+    const gistPetalGeo = new THREE.SphereGeometry(0.14, 8, 6);
+    gistPetalGeo.scale(0.58, 1.35, 0.22);
+    gistPetalGeo.translate(0, 0.14, 0);
+    const gistStemGeo = new THREE.CylinderGeometry(0.012, 0.018, 1, 5);
+    gistStemGeo.translate(0, 0.5, 0);
+    const gistCenterGeo = new THREE.SphereGeometry(0.055, 8, 6);
+    const gistStemMat = new THREE.MeshStandardMaterial({ color: 0x4a9e35, roughness: 0.75 });
+    const bloomingFlowers = [];
+
+    function spawnGistFlower(ageOffset = 0, nearCam = false) {
+      const prime = primes[Math.floor(Math.random() * primes.length)];
+      const style = GIST_FLOWER_STYLES[prime];
+      const ang = Math.random() * Math.PI * 2;
+      const dist = nearCam ? 1.8 + Math.random() * 9.5 : 2.2 + Math.random() * 14.0;
+      const baseX = nearCam ? camera.position.x : 0;
+      const baseZ = nearCam ? camera.position.z : 3.5;
+      const fx = baseX + Math.cos(ang) * dist;
+      const fz = baseZ + Math.sin(ang) * dist;
+      if (gardenBlocked(fx, fz)) return;
+      const fy = terrainHeight(fx, fz);
+
+      const group = new THREE.Group();
+      group.position.set(fx, fy, fz);
+
+      const fullH = 0.42 + Math.random() * 0.46;
+      const stem = new THREE.Mesh(gistStemGeo, gistStemMat);
+      stem.scale.set(1, 0.001, 1);
+      group.add(stem);
+
+      const head = new THREE.Group();
+      head.position.y = 0;
+      const cMat = new THREE.MeshStandardMaterial({
+        color: style.center, emissive: style.center, emissiveIntensity: 0.65, roughness: 0.35
+      });
+      const centerMesh = new THREE.Mesh(gistCenterGeo, cMat);
+      centerMesh.scale.setScalar(0.001);
+      head.add(centerMesh);
+
+      const pMat = new THREE.MeshStandardMaterial({
+        color: style.colors[0], emissive: style.colors[1], emissiveIntensity: 0.35,
+        roughness: 0.45, side: THREE.DoubleSide
+      });
+      const petals = [];
+      for (let k = 0; k < style.petals; k++) {
+        const p = new THREE.Mesh(gistPetalGeo, pMat);
+        const pa = (k / style.petals) * Math.PI * 2;
+        p.rotation.y = pa;
+        p.rotation.x = 1.18;
+        p.scale.setScalar(0.001);
+        head.add(p);
+        petals.push(p);
+      }
+      group.add(head);
+      scene.add(group);
+
+      bloomingFlowers.push({
+        group, stem, head, centerMesh, petals, pMat, cMat,
+        fullH, targetScale: style.size / 0.24,
+        born: journeyTime - ageOffset,
+        swayPhase: Math.random() * Math.PI * 2,
+        swayDur: 8 + Math.random() * 5
+      });
+
+      if (bloomingFlowers.length > 68) {
+        const oldest = bloomingFlowers.shift();
+        scene.remove(oldest.group);
+        oldest.pMat.dispose();
+        oldest.cMat.dispose();
+      }
+    }
+
+    for (let i = 0; i < 42; i++) {
+      spawnGistFlower(2.0 + Math.random() * 2.0, false);
+    }
+    const primeNextSpawn = primes.map((p) => p * 1.1);
 
     // ===== 6. Journey Timeline & Animation Loop =====
     let journeyTime = 0;
@@ -551,7 +743,11 @@ import * as THREE from "three";
           else routeIndex++;
           target=approachPoint || trailPoints[routeIndex];
         }
-        if(!target) trailComplete=true;
+        if(!target) {
+          trailComplete=true;
+          setAutoWalk(false);
+          travelDelta.set(0,0,0);
+        }
         else {
           const dx=target[0]-camera.position.x,dz=target[1]-camera.position.z;
           const distance=Math.hypot(dx,dz);
@@ -559,7 +755,7 @@ import * as THREE from "three";
           travelDelta.set(dx/distance*step,0,dz/distance*step);
         }
       }
-      if(!autoTravel || trailComplete) {
+      else {
         if(autoTravel && trailComplete) travelDelta.copy(travelDir).multiplyScalar(.45);
         if (travelDelta.lengthSq() > 1) travelDelta.normalize();
         travelDelta.multiplyScalar(Math.min(dt, 0.1) * 5);
@@ -650,8 +846,40 @@ import * as THREE from "three";
         fly.sprite.position.lerpVectors(fly.from, fly.to, move * move * (3 - 2 * move));
         fly.sprite.position.y += Math.sin(sec * 1.5 + i) * 0.12;
         const blink = (journeyTime + fly.blinkOffset) % fly.prime;
-        const pulse = blink < 0.35 ? Math.abs(blink / 0.175 - 1) : 1;
+        let pulse = 1.0;
+        if (blink < 0.35) pulse = Math.abs(blink / 0.175 - 1);
+        else if (fly.doubleBlink && blink > 0.45 && blink < 0.72) pulse = Math.abs((blink - 0.45) / 0.135 - 1);
         fly.sprite.material.opacity = ffAppear * pulse;
+      }
+
+      // Prime-timed flower growth, blooming & glowing petals
+      for (let pi = 0; pi < primes.length; pi++) {
+        if (journeyTime >= primeNextSpawn[pi]) {
+          spawnGistFlower(0, true);
+          primeNextSpawn[pi] = journeyTime + primes[pi] * 1.35;
+        }
+      }
+      for (let bi = 0; bi < bloomingFlowers.length; bi++) {
+        const bf = bloomingFlowers[bi];
+        const age = Math.max(0, journeyTime - bf.born);
+        const stemGrow = Math.min(1, age / 1.15);
+        const stemEase = 1 - Math.pow(1 - stemGrow, 2);
+        const hNow = Math.max(0.001, bf.fullH * stemEase);
+        bf.stem.scale.set(1, hNow, 1);
+        bf.head.position.y = hNow;
+
+        const cGrow = Math.min(1, Math.max(0, (age - 0.45) / 0.5));
+        bf.centerMesh.scale.setScalar(Math.max(0.001, cGrow * bf.targetScale));
+        bf.cMat.emissiveIntensity = 0.45 + uNight * 1.15;
+        bf.pMat.emissiveIntensity = 0.22 + uNight * 0.95;
+
+        for (let pk = 0; pk < bf.petals.length; pk++) {
+          const pGrow = Math.min(1, Math.max(0, (age - 0.6 - pk * 0.08) / 0.45));
+          const pEase = 1 - Math.pow(1 - pGrow, 2);
+          bf.petals[pk].scale.setScalar(Math.max(0.001, pEase * bf.targetScale));
+        }
+
+        bf.group.rotation.z = Math.sin(sec * (6.283 / bf.swayDur) + bf.swayPhase) * 0.055;
       }
       const posAttr = ffGeo.attributes.position;
       for (let i = 0; i < FIREFLY_COUNT; i++) {
