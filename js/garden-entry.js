@@ -553,93 +553,8 @@ import * as THREE from "three";
         moveStart: 0, blinkOffset: Math.random() * 17, doubleBlink: i % 2 === 0 });
     }
 
-    // ===== Prime-Timed Blooming Glowing Flowers (from flowers-fireflies gist) =====
-    const GIST_FLOWER_STYLES = {
-      3:  { colors: [0xff7eb9, 0xff5c9f], petals: 5, size: 0.24, center: 0xffea00 },
-      5:  { colors: [0x7afcff, 0x00d8ff], petals: 6, size: 0.22, center: 0xffcc00 },
-      7:  { colors: [0xfeff9c, 0xffd800], petals: 8, size: 0.28, center: 0xff9900 },
-      11: { colors: [0xff9a3c, 0xff6e00], petals: 5, size: 0.26, center: 0xffe066 },
-      13: { colors: [0xff65a3, 0xff006e], petals: 7, size: 0.21, center: 0xffe600 },
-      17: { colors: [0xe2a9ff, 0xc840ff], petals: 6, size: 0.29, center: 0xffdf00 }
-    };
-    const gistPetalGeo = new THREE.SphereGeometry(0.14, 8, 6);
-    gistPetalGeo.scale(0.58, 1.35, 0.22);
-    gistPetalGeo.translate(0, 0.14, 0);
-    const gistStemGeo = new THREE.CylinderGeometry(0.012, 0.018, 1, 5);
-    gistStemGeo.translate(0, 0.5, 0);
-    const gistCenterGeo = new THREE.SphereGeometry(0.055, 8, 6);
-    const gistStemMat = new THREE.MeshStandardMaterial({ color: 0x4a9e35, roughness: 0.75 });
-    const bloomingFlowers = [];
-    let journeyTime = 0;
-
-    function spawnGistFlower(ageOffset = 0, nearCam = false) {
-      const prime = primes[Math.floor(Math.random() * primes.length)];
-      const style = GIST_FLOWER_STYLES[prime];
-      const ang = Math.random() * Math.PI * 2;
-      const dist = nearCam ? 1.8 + Math.random() * 9.5 : 2.2 + Math.random() * 14.0;
-      const baseX = nearCam ? camera.position.x : 0;
-      const baseZ = nearCam ? camera.position.z : 3.5;
-      const fx = baseX + Math.cos(ang) * dist;
-      const fz = baseZ + Math.sin(ang) * dist;
-      if (gardenBlocked(fx, fz)) return;
-      const fy = terrainHeight(fx, fz);
-
-      const group = new THREE.Group();
-      group.position.set(fx, fy, fz);
-
-      const fullH = 0.42 + Math.random() * 0.46;
-      const stem = new THREE.Mesh(gistStemGeo, gistStemMat);
-      stem.scale.set(1, 0.001, 1);
-      group.add(stem);
-
-      const head = new THREE.Group();
-      head.position.y = 0;
-      const cMat = new THREE.MeshStandardMaterial({
-        color: style.center, emissive: style.center, emissiveIntensity: 0.65, roughness: 0.35
-      });
-      const centerMesh = new THREE.Mesh(gistCenterGeo, cMat);
-      centerMesh.scale.setScalar(0.001);
-      head.add(centerMesh);
-
-      const pMat = new THREE.MeshStandardMaterial({
-        color: style.colors[0], emissive: style.colors[1], emissiveIntensity: 0.35,
-        roughness: 0.45, side: THREE.DoubleSide
-      });
-      const petals = [];
-      for (let k = 0; k < style.petals; k++) {
-        const p = new THREE.Mesh(gistPetalGeo, pMat);
-        const pa = (k / style.petals) * Math.PI * 2;
-        p.rotation.y = pa;
-        p.rotation.x = 1.18;
-        p.scale.setScalar(0.001);
-        head.add(p);
-        petals.push(p);
-      }
-      group.add(head);
-      scene.add(group);
-
-      bloomingFlowers.push({
-        group, stem, head, centerMesh, petals, pMat, cMat,
-        fullH, targetScale: style.size / 0.24,
-        born: journeyTime - ageOffset,
-        swayPhase: Math.random() * Math.PI * 2,
-        swayDur: 8 + Math.random() * 5
-      });
-
-      if (bloomingFlowers.length > 68) {
-        const oldest = bloomingFlowers.shift();
-        scene.remove(oldest.group);
-        oldest.pMat.dispose();
-        oldest.cMat.dispose();
-      }
-    }
-
-    for (let i = 0; i < 42; i++) {
-      spawnGistFlower(2.0 + Math.random() * 2.0, false);
-    }
-    const primeNextSpawn = primes.map((p) => p * 1.1);
-
     // ===== 6. Journey Timeline & Animation Loop =====
+    let journeyTime = 0;
     let manualNight = null;
 
     const slider = document.getElementById("timeSlider");
@@ -850,36 +765,6 @@ import * as THREE from "three";
         if (blink < 0.35) pulse = Math.abs(blink / 0.175 - 1);
         else if (fly.doubleBlink && blink > 0.45 && blink < 0.72) pulse = Math.abs((blink - 0.45) / 0.135 - 1);
         fly.sprite.material.opacity = ffAppear * pulse;
-      }
-
-      // Prime-timed flower growth, blooming & glowing petals
-      for (let pi = 0; pi < primes.length; pi++) {
-        if (journeyTime >= primeNextSpawn[pi]) {
-          spawnGistFlower(0, true);
-          primeNextSpawn[pi] = journeyTime + primes[pi] * 1.35;
-        }
-      }
-      for (let bi = 0; bi < bloomingFlowers.length; bi++) {
-        const bf = bloomingFlowers[bi];
-        const age = Math.max(0, journeyTime - bf.born);
-        const stemGrow = Math.min(1, age / 1.15);
-        const stemEase = 1 - Math.pow(1 - stemGrow, 2);
-        const hNow = Math.max(0.001, bf.fullH * stemEase);
-        bf.stem.scale.set(1, hNow, 1);
-        bf.head.position.y = hNow;
-
-        const cGrow = Math.min(1, Math.max(0, (age - 0.45) / 0.5));
-        bf.centerMesh.scale.setScalar(Math.max(0.001, cGrow * bf.targetScale));
-        bf.cMat.emissiveIntensity = 0.45 + uNight * 1.15;
-        bf.pMat.emissiveIntensity = 0.22 + uNight * 0.95;
-
-        for (let pk = 0; pk < bf.petals.length; pk++) {
-          const pGrow = Math.min(1, Math.max(0, (age - 0.6 - pk * 0.08) / 0.45));
-          const pEase = 1 - Math.pow(1 - pGrow, 2);
-          bf.petals[pk].scale.setScalar(Math.max(0.001, pEase * bf.targetScale));
-        }
-
-        bf.group.rotation.z = Math.sin(sec * (6.283 / bf.swayDur) + bf.swayPhase) * 0.055;
       }
       const posAttr = ffGeo.attributes.position;
       for (let i = 0; i < FIREFLY_COUNT; i++) {
