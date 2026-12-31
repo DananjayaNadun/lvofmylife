@@ -570,6 +570,7 @@ import * as THREE from "three";
     const gistCenterGeo = new THREE.SphereGeometry(0.055, 8, 6);
     const gistStemMat = new THREE.MeshStandardMaterial({ color: 0x4a9e35, roughness: 0.75 });
     const bloomingFlowers = [];
+    let journeyTime = 0;
 
     function spawnGistFlower(ageOffset = 0, nearCam = false) {
       const prime = primes[Math.floor(Math.random() * primes.length)];
@@ -639,7 +640,6 @@ import * as THREE from "three";
     const primeNextSpawn = primes.map((p) => p * 1.1);
 
     // ===== 6. Journey Timeline & Animation Loop =====
-    let journeyTime = 0;
     let manualNight = null;
 
     const slider = document.getElementById("timeSlider");
