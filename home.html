@@ -170,20 +170,6 @@
       margin: 0;
     }
 
-    .wax-seal {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      background: radial-gradient(circle at 32% 30%, #ff8fb8, #9c254d);
-      color: #fff5f8;
-      font-family: var(--font-script);
-      font-size: 1.3rem;
-      box-shadow: 0 6px 20px rgba(190, 46, 98, 0.45);
-      flex-shrink: 0;
-    }
-
     .letter-body p {
       position: relative;
       margin: 0 0 14px;
@@ -192,6 +178,123 @@
       line-height: 1.75;
       font-family: var(--font-display);
       font-size: 1.24rem;
+    }
+
+    .letter-card .kinetic-stage {
+      display: grid;
+      position: relative;
+      align-items: center;
+      min-height: 8.5rem;
+      padding: 8px 0 4px;
+      cursor: pointer;
+    }
+    .letter-card .kinetic-stage > * {
+      grid-area: 1 / 1;
+      margin: 0;
+    }
+    .letter-card .kinetic-inactive {
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .letter-card .kinetic-size {
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .letter-card .kinetic-reader {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+    .letter-card .kinetic-display {
+      color: rgba(255, 248, 240, 0.94);
+      font-family: var(--font-display);
+      font-weight: 400;
+      font-size: clamp(1.5rem, 3.4vw, 2.25rem);
+      line-height: 1.38;
+      letter-spacing: 0.015em;
+      text-shadow: 0 2px 22px rgba(0, 0, 0, 0.35);
+    }
+    .letter-card .kinetic-lead {
+      display: block;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 400;
+      font-size: clamp(1.15rem, 2.3vw, 1.45rem);
+      letter-spacing: 0.06em;
+      color: var(--rose-soft);
+      margin-bottom: 4px;
+      opacity: 0.92;
+    }
+    .letter-card .kinetic-display strong {
+      font-style: italic;
+      font-weight: 700;
+      background: linear-gradient(135deg, #fff8e6 0%, #ffd480 50%, #ffb4d0 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 0 18px rgba(255, 212, 128, 0.32));
+      padding: 0 2px;
+    }
+    .letter-card .kinetic-word {
+      display: inline-block;
+      font-family: var(--font-display);
+      font-style: italic;
+      font-weight: 700;
+      font-size: clamp(2.2rem, 5.2vw, 3.4rem);
+      line-height: 1.15;
+      letter-spacing: 0.02em;
+      overflow-wrap: anywhere;
+      background: linear-gradient(135deg, #fff9ee 0%, #ffd88a 45%, #ffb3d0 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      filter: drop-shadow(0 6px 26px rgba(255, 200, 125, 0.35));
+      padding: 2px 6px 4px 0;
+    }
+    .letter-card .kinetic-enter {
+      animation: cardTextSettle .7s cubic-bezier(.22, 1, .36, 1) both;
+    }
+    .letter-card .kinetic-word.kinetic-enter {
+      animation: cardWordFlash .65s cubic-bezier(.22, 1, .36, 1) both;
+    }
+    .letter-card .kinetic-dots {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .letter-card .kinetic-dot {
+      width: 6px;
+      height: 6px;
+      padding: 0;
+      border: 0;
+      border-radius: 999px;
+      background: rgba(255, 224, 178, 0.22);
+      cursor: pointer;
+      transition: width 0.35s ease, background 0.35s ease, box-shadow 0.35s ease;
+    }
+    .letter-card .kinetic-dot:hover {
+      background: rgba(255, 212, 128, 0.55);
+    }
+    .letter-card .kinetic-dot.active {
+      width: 22px;
+      background: linear-gradient(90deg, var(--gold), var(--rose));
+      box-shadow: 0 0 12px rgba(255, 212, 128, 0.45);
+    }
+    @keyframes cardTextSettle {
+      from { opacity: 0; filter: blur(8px); transform: translateY(10px); }
+      to { opacity: 1; filter: blur(0); transform: translateY(0); }
+    }
+    @keyframes cardWordFlash {
+      from { opacity: 0; filter: blur(6px); transform: translateY(10px) scale(0.96); letter-spacing: 0.08em; }
+      to { opacity: 1; filter: blur(0); transform: translateY(0) scale(1); letter-spacing: 0.02em; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .letter-card .kinetic-enter,
+      .letter-card .kinetic-word.kinetic-enter { animation: none; }
+      .letter-card .kinetic-dots { display: none; }
     }
 
     .letter-signoff {
@@ -374,9 +477,19 @@
     <article class="glass-card letter-card">
       <div class="letter-header">
         <h2 class="letter-title" id="letterTitle">For You, On This Midnight</h2>
-        <div class="wax-seal" aria-hidden="true">27</div>
       </div>
-      <div class="letter-body" id="letterBody"></div>
+      <div class="letter-body" id="letterBody">
+        <div class="kinetic-stage" title="Click to advance">
+          <div class="kinetic-display kinetic-size" aria-hidden="true">Before <strong>2026</strong> ends I just wanna tell you</div>
+          <div class="kinetic-display kinetic-size" aria-hidden="true"><span class="kinetic-lead">Thank you for</span><strong class="kinetic-word">Appreciating</strong></div>
+          <div class="kinetic-display kinetic-inactive" data-card-display aria-hidden="true"></div>
+          <span class="kinetic-reader">Before 2026 ends I just wanna tell you. Thank you for coming into my life, supporting me, for your love, believing in me, appreciating me, caring for me, and trying with me.</span>
+          <div class="kinetic-letter">
+            <p>Before <strong>2026</strong> ends I just wanna tell you. Thank you for coming into my life, supporting me, for your love, believing in me, appreciating me, caring for me, and trying with me.</p>
+          </div>
+        </div>
+        <div class="kinetic-dots" data-kinetic-dots aria-label="Sequence progress"></div>
+      </div>
       <div class="letter-signoff" id="letterSignoff">Happy 2027, always &amp; forever,</div>
       <div class="letter-signature" id="letterSignature">Yours Forever</div>
     </article>
@@ -387,6 +500,75 @@
   <script src="js/shared.js"></script>
   <script>
     (async function () {
+      const card = document.querySelector(".letter-card");
+      const stage = card.querySelector(".kinetic-stage");
+      const display = card.querySelector("[data-card-display]");
+      const letter = card.querySelector(".kinetic-letter");
+      const dotsWrap = card.querySelector("[data-kinetic-dots]");
+      const words = ["Coming", "Supporting", "Your Love", "Believing", "Appreciating", "Caring", "Trying"];
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+      let timer;
+      let currentStep = 0;
+
+      const totalSteps = words.length + 1;
+      const dots = Array.from({ length: totalSteps }, (_, i) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "kinetic-dot";
+        btn.setAttribute("aria-label", i === 0 ? "Show intro" : `Show ${words[i - 1]}`);
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (!reducedMotion.matches) renderStep(i);
+        });
+        dotsWrap.appendChild(btn);
+        return btn;
+      });
+
+      function updateDots(step) {
+        dots.forEach((dot, i) => dot.classList.toggle("active", i === step));
+      }
+
+      function showLetter(show) {
+        clearTimeout(timer);
+        display.classList.toggle("kinetic-inactive", show);
+        letter.classList.toggle("kinetic-inactive", !show);
+        letter.setAttribute("aria-hidden", "true");
+      }
+
+      function renderStep(step) {
+        showLetter(false);
+        currentStep = step % totalSteps;
+        updateDots(currentStep);
+        if (currentStep === 0) {
+          display.innerHTML = 'Before <strong>2026</strong> ends I just wanna tell you';
+          display.classList.remove("kinetic-enter");
+          void display.offsetWidth;
+          display.classList.add("kinetic-enter");
+          timer = setTimeout(() => renderStep(1), 2400);
+        } else {
+          display.classList.remove("kinetic-enter");
+          const lead = document.createElement("span");
+          lead.className = "kinetic-lead";
+          lead.textContent = "Thank you for";
+          const word = document.createElement("strong");
+          word.className = "kinetic-word kinetic-enter";
+          word.textContent = words[currentStep - 1];
+          display.replaceChildren(lead, word);
+          timer = setTimeout(() => renderStep((currentStep + 1) % totalSteps), 1750);
+        }
+      }
+
+      stage.addEventListener("click", () => {
+        if (!reducedMotion.matches) renderStep((currentStep + 1) % totalSteps);
+      });
+
+      reducedMotion.addEventListener("change", () => {
+        if (reducedMotion.matches) showLetter(true);
+        else renderStep(0);
+      });
+      if (reducedMotion.matches) showLetter(true);
+      else renderStep(0);
+
       const cfg = await window.NYShared.initShared("home");
       let activeConfig = cfg;
       let forceMidnight = false;
@@ -395,13 +577,6 @@
         activeConfig = c;
         document.getElementById("heroForName").textContent = `For ${c.herName || "My Love"}`;
         document.getElementById("letterTitle").textContent = c.loveLetterTitle || "For You, On This Midnight";
-        const bodyEl = document.getElementById("letterBody");
-        bodyEl.innerHTML = "";
-        (c.loveLetterBody || []).forEach((para) => {
-          const p = document.createElement("p");
-          p.textContent = para;
-          bodyEl.appendChild(p);
-        });
         document.getElementById("letterSignoff").textContent = c.loveLetterSignoff || "Happy 2027, always & forever,";
         document.getElementById("letterSignature").textContent = c.yourName || "Yours Forever";
         document.getElementById("midnightBanner").textContent = `✨ Welcome to 2027, ${c.herName || "My Love"} ✨`;
@@ -446,28 +621,52 @@
       updateCountdown();
       setInterval(updateCountdown, 500);
 
-      // Ambient Stardust & Golden Bokeh Background Canvas + Midnight Celebration Confetti
+      // Deep Space Background Canvas: Milky Way, Stars, Planets, Comets + Midnight Celebration Sparkles
       const bg = document.getElementById("hubBgCanvas");
       const ctx = bg.getContext("2d");
-      let W = 0, H = 0;
-      const stars = Array.from({ length: 140 }, () => ({
-        x: Math.random(),
-        y: Math.random(),
-        r: Math.random() * 1.5 + 0.4,
-        tw: Math.random() * Math.PI * 2,
-        sp: 0.4 + Math.random() * 1.3
-      }));
-      const bokeh = Array.from({ length: 24 }, () => ({
-        x: Math.random(),
-        y: Math.random(),
-        r: 18 + Math.random() * 56,
-        vy: -(0.00012 + Math.random() * 0.00022),
-        vx: (Math.random() - 0.5) * 0.0001,
-        hue: Math.random() < 0.55 ? 38 : 335,
-        a: 0.03 + Math.random() * 0.06
-      }));
-      const sparkles = [];
+      const spaceLayer = document.createElement("canvas");
+      const spaceCtx = spaceLayer.getContext("2d");
+      let W = 0, H = 0, dpr = 1;
 
+      const starColors = [
+        "255, 250, 240",
+        "210, 228, 255",
+        "255, 224, 178",
+        "255, 206, 228"
+      ];
+      const stars = Array.from({ length: 220 }, (_, i) => ({
+        x: Math.random(),
+        y: Math.random(),
+        r: Math.random() < 0.08 ? 1.5 + Math.random() * 0.9 : 0.4 + Math.random() * 1.1,
+        tw: Math.random() * Math.PI * 2,
+        sp: 0.5 + Math.random() * 1.6,
+        hero: i < 16,
+        rgb: starColors[i % starColors.length]
+      }));
+
+      const comets = [];
+      function spawnComet(initial = false) {
+        const fromLeft = Math.random() < 0.65;
+        const startX = fromLeft ? -0.1 * W : W * (0.35 + Math.random() * 0.75);
+        const startY = initial ? H * (0.1 + Math.random() * 0.5) : -0.08 * H + Math.random() * H * 0.35;
+        const angle = fromLeft ? 0.28 + Math.random() * 0.32 : Math.PI - (0.32 + Math.random() * 0.32);
+        const speed = 150 + Math.random() * 140;
+        return {
+          x: initial ? W * (0.15 + Math.random() * 0.7) : startX,
+          y: startY,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          len: 120 + Math.random() * 130,
+          size: 2.2 + Math.random() * 1.5,
+          alpha: 0,
+          life: 0,
+          maxLife: 4.5 + Math.random() * 3.5,
+          tint: Math.random() < 0.5 ? "140, 225, 255" : "255, 214, 158"
+        };
+      }
+      let nextCometAt = 1.8;
+
+      const sparkles = [];
       function burstCelebration() {
         for (let i = 0; i < 120; i++) {
           const ang = Math.random() * Math.PI * 2;
@@ -493,48 +692,299 @@
         if (forceMidnight) burstCelebration();
       });
 
+      function gaussRand() {
+        return ((Math.random() + Math.random() + Math.random()) / 3 - 0.5) * 2;
+      }
+
+      function rebuildSpaceLayer() {
+        spaceLayer.width = Math.max(1, Math.floor(W * dpr));
+        spaceLayer.height = Math.max(1, Math.floor(H * dpr));
+        spaceCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Deep space sky
+        const sky = spaceCtx.createLinearGradient(0, 0, W * 0.4, H);
+        sky.addColorStop(0, "#02030a");
+        sky.addColorStop(0.45, "#060818");
+        sky.addColorStop(0.8, "#0d0920");
+        sky.addColorStop(1, "#04040d");
+        spaceCtx.fillStyle = sky;
+        spaceCtx.fillRect(0, 0, W, H);
+
+        // Milky Way galactic band + nebulae
+        spaceCtx.save();
+        spaceCtx.translate(W * 0.5, H * 0.48);
+        spaceCtx.rotate(-0.48);
+        const span = Math.hypot(W, H) * 1.3;
+        const bandH = Math.min(W, H) * 0.55;
+
+        const mwOuter = spaceCtx.createLinearGradient(0, -bandH, 0, bandH);
+        mwOuter.addColorStop(0, "transparent");
+        mwOuter.addColorStop(0.25, "rgba(38, 48, 108, 0.14)");
+        mwOuter.addColorStop(0.5, "rgba(96, 62, 134, 0.22)");
+        mwOuter.addColorStop(0.75, "rgba(42, 46, 98, 0.13)");
+        mwOuter.addColorStop(1, "transparent");
+        spaceCtx.fillStyle = mwOuter;
+        spaceCtx.fillRect(-span * 0.5, -bandH, span, bandH * 2);
+
+        // Galactic core & colorful cosmic nebula puffs
+        const nebulaPuffs = [
+          { x: -span * 0.22, y: -bandH * 0.08, r: bandH * 0.85, c: "rgba(74, 108, 188, 0.14)" },
+          { x: 0, y: 0, r: bandH * 0.95, c: "rgba(176, 114, 146, 0.16)" },
+          { x: span * 0.06, y: bandH * 0.04, r: bandH * 0.55, c: "rgba(255, 206, 145, 0.11)" },
+          { x: span * 0.24, y: -bandH * 0.06, r: bandH * 0.78, c: "rgba(98, 72, 168, 0.15)" },
+          { x: -span * 0.1, y: bandH * 0.16, r: bandH * 0.5, c: "rgba(86, 180, 210, 0.08)" }
+        ];
+        for (const n of nebulaPuffs) {
+          const rg = spaceCtx.createRadialGradient(n.x, n.y, 0, n.x, n.y, n.r);
+          rg.addColorStop(0, n.c);
+          rg.addColorStop(0.55, n.c.replace(/[\d.]+\)$/, "0.04)"));
+          rg.addColorStop(1, "transparent");
+          spaceCtx.fillStyle = rg;
+          spaceCtx.beginPath();
+          spaceCtx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+          spaceCtx.fill();
+        }
+
+        // Dark cosmic dust rift along the Milky Way center
+        const dust = spaceCtx.createLinearGradient(0, -bandH * 0.22, 0, bandH * 0.22);
+        dust.addColorStop(0, "transparent");
+        dust.addColorStop(0.5, "rgba(3, 4, 12, 0.42)");
+        dust.addColorStop(1, "transparent");
+        spaceCtx.fillStyle = dust;
+        spaceCtx.fillRect(-span * 0.5, -bandH * 0.22, span, bandH * 0.44);
+
+        // Dense Milky Way micro-star cluster
+        for (let i = 0; i < 850; i++) {
+          const sx = (Math.random() - 0.5) * span;
+          const sy = gaussRand() * bandH * 0.75;
+          const sr = Math.random() < 0.08 ? 1.15 : 0.35 + Math.random() * 0.65;
+          const sa = 0.12 + Math.random() * 0.55;
+          const rgb = starColors[i % starColors.length];
+          spaceCtx.fillStyle = `rgba(${rgb}, ${sa})`;
+          spaceCtx.beginPath();
+          spaceCtx.arc(sx, sy, sr, 0, Math.PI * 2);
+          spaceCtx.fill();
+        }
+        spaceCtx.restore();
+      }
+
+      function drawPlanetRinged(cx, cy, r, sec) {
+        const tilt = -0.34 + Math.sin(sec * 0.18) * 0.015;
+        drawPlanetGlow(cx, cy, r * 2.1, "rgba(255, 196, 152, 0.12)");
+
+        // Back half of rings
+        drawRingArc(cx, cy, r, tilt, Math.PI, Math.PI * 2);
+
+        // Planet sphere
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.clip();
+
+        const body = ctx.createRadialGradient(cx - r * 0.38, cy - r * 0.38, r * 0.1, cx + r * 0.2, cy + r * 0.25, r * 1.3);
+        body.addColorStop(0, "#ffe4ba");
+        body.addColorStop(0.35, "#d89c86");
+        body.addColorStop(0.72, "#593d64");
+        body.addColorStop(1, "#0d0b1d");
+        ctx.fillStyle = body;
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+        // Subtle atmospheric bands
+        ctx.globalAlpha = 0.16;
+        for (let b = -3; b <= 3; b++) {
+          ctx.fillStyle = b % 2 === 0 ? "#ffd9a8" : "#24193c";
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(tilt * 0.45);
+          ctx.fillRect(-r * 1.2, b * r * 0.21, r * 2.4, r * 0.11);
+          ctx.restore();
+        }
+        ctx.globalAlpha = 1;
+
+        // Rim glow
+        const rim = ctx.createRadialGradient(cx, cy, r * 0.72, cx, cy, r);
+        rim.addColorStop(0, "transparent");
+        rim.addColorStop(1, "rgba(255, 224, 184, 0.22)");
+        ctx.fillStyle = rim;
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+        ctx.restore();
+
+        // Front half of rings
+        drawRingArc(cx, cy, r, tilt, 0, Math.PI);
+      }
+
+      function drawRingArc(cx, cy, r, tilt, startA, endA) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(tilt);
+        const rings = [
+          { rx: r * 2.15, ry: r * 0.48, w: r * 0.22, c: "rgba(255, 214, 168, 0.34)" },
+          { rx: r * 1.78, ry: r * 0.39, w: r * 0.16, c: "rgba(218, 178, 226, 0.26)" },
+          { rx: r * 1.48, ry: r * 0.32, w: r * 0.08, c: "rgba(255, 232, 200, 0.2)" }
+        ];
+        for (const ring of rings) {
+          ctx.strokeStyle = ring.c;
+          ctx.lineWidth = ring.w;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, ring.rx, ring.ry, 0, startA, endA);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function drawPlanetGlow(cx, cy, radius, color) {
+        const g = ctx.createRadialGradient(cx, cy, radius * 0.25, cx, cy, radius);
+        g.addColorStop(0, color);
+        g.addColorStop(1, "transparent");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawPlanetIce(cx, cy, r, sec) {
+        drawPlanetGlow(cx, cy, r * 2.2, "rgba(103, 212, 255, 0.13)");
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.clip();
+        const body = ctx.createRadialGradient(cx - r * 0.4, cy - r * 0.36, r * 0.08, cx + r * 0.25, cy + r * 0.3, r * 1.3);
+        body.addColorStop(0, "#b9eeff");
+        body.addColorStop(0.35, "#4987d6");
+        body.addColorStop(0.75, "#1b285c");
+        body.addColorStop(1, "#070b1a");
+        ctx.fillStyle = body;
+        ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+        ctx.restore();
+
+        // Orbiting pale moon
+        const moonAng = sec * 0.25;
+        const mx = cx + Math.cos(moonAng) * r * 1.85;
+        const my = cy + Math.sin(moonAng) * r * 0.65;
+        const mr = Math.max(3, r * 0.18);
+        const mg = ctx.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, 0, mx, my, mr);
+        mg.addColorStop(0, "#fff8f0");
+        mg.addColorStop(0.65, "#b9c5e0");
+        mg.addColorStop(1, "#1e2640");
+        ctx.fillStyle = mg;
+        ctx.beginPath();
+        ctx.arc(mx, my, mr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawPlanetDistant(cx, cy, r) {
+        drawPlanetGlow(cx, cy, r * 2.4, "rgba(255, 143, 184, 0.12)");
+        const g = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.35, r * 0.08, cx + r * 0.2, cy + r * 0.25, r * 1.25);
+        g.addColorStop(0, "#ffd2e4");
+        g.addColorStop(0.45, "#a64c78");
+        g.addColorStop(1, "#110a20");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       function resizeBg() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
         W = window.innerWidth;
         H = window.innerHeight;
         bg.width = W * dpr;
         bg.height = H * dpr;
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        rebuildSpaceLayer();
       }
       window.addEventListener("resize", resizeBg);
       resizeBg();
+      comets.push(spawnComet(true));
 
+      let lastT = performance.now();
       function drawBg(t) {
+        const dt = Math.min(0.05, Math.max(0.001, (t - lastT) * 0.001));
+        lastT = t;
         const sec = t * 0.001;
-        const grad = ctx.createLinearGradient(0, 0, 0, H);
-        grad.addColorStop(0, "#050712");
-        grad.addColorStop(0.55, "#0a0e22");
-        grad.addColorStop(1, "#130c1c");
-        ctx.fillStyle = grad;
-        ctx.fillRect(0, 0, W, H);
 
-        for (const b of bokeh) {
-          b.y += b.vy;
-          b.x += b.vx;
-          if (b.y < -0.15) b.y = 1.15;
-          const bx = b.x * W, by = b.y * H;
-          const rg = ctx.createRadialGradient(bx, by, 0, bx, by, b.r);
-          rg.addColorStop(0, `hsla(${b.hue}, 90%, 72%, ${b.a})`);
-          rg.addColorStop(1, "transparent");
-          ctx.fillStyle = rg;
-          ctx.beginPath();
-          ctx.arc(bx, by, b.r, 0, Math.PI * 2);
-          ctx.fill();
-        }
+        // Blit Milky Way & nebula backdrop
+        ctx.drawImage(spaceLayer, 0, 0, W, H);
 
+        // Twinkling foreground stars + hero diffraction spikes
         for (const s of stars) {
-          const alpha = 0.28 + 0.65 * (0.5 + 0.5 * Math.sin(sec * s.sp + s.tw));
-          ctx.fillStyle = `rgba(255, 244, 224, ${alpha})`;
+          const pulse = 0.5 + 0.5 * Math.sin(sec * s.sp + s.tw);
+          const alpha = 0.25 + 0.72 * pulse;
+          const sx = s.x * W;
+          const sy = s.y * H;
+          ctx.fillStyle = `rgba(${s.rgb}, ${alpha})`;
           ctx.beginPath();
-          ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+          ctx.arc(sx, sy, s.r, 0, Math.PI * 2);
           ctx.fill();
+
+          if (s.hero && pulse > 0.45) {
+            const spike = s.r * (3.2 + pulse * 3.5);
+            ctx.strokeStyle = `rgba(${s.rgb}, ${alpha * 0.48})`;
+            ctx.lineWidth = 0.8;
+            ctx.beginPath();
+            ctx.moveTo(sx - spike, sy);
+            ctx.lineTo(sx + spike, sy);
+            ctx.moveTo(sx, sy - spike);
+            ctx.lineTo(sx, sy + spike);
+            ctx.stroke();
+          }
         }
 
+        // Distant planets framing the scene
+        const minDim = Math.min(W, H);
+        drawPlanetDistant(W * 0.13, H * 0.17 + Math.sin(sec * 0.22) * 3, Math.max(10, minDim * 0.02));
+        drawPlanetIce(W * 0.11, H * 0.77 + Math.cos(sec * 0.2) * 4, Math.max(18, minDim * 0.042), sec);
+        drawPlanetRinged(W * 0.86, H * 0.22 + Math.sin(sec * 0.16) * 4, Math.max(24, minDim * 0.056), sec);
+
+        // Comets streaking across space
+        if (!reducedMotion.matches) {
+          if (sec >= nextCometAt && comets.length < 3) {
+            comets.push(spawnComet(false));
+            nextCometAt = sec + 3.2 + Math.random() * 4.5;
+          }
+          for (let i = comets.length - 1; i >= 0; i--) {
+            const c = comets[i];
+            c.life += dt;
+            c.x += c.vx * dt;
+            c.y += c.vy * dt;
+            const fadeIn = Math.min(1, c.life / 0.6);
+            const fadeOut = Math.max(0, Math.min(1, (c.maxLife - c.life) / 0.9));
+            c.alpha = fadeIn * fadeOut;
+
+            if (c.life >= c.maxLife || c.x < -300 || c.x > W + 300 || c.y > H + 300) {
+              comets.splice(i, 1);
+              continue;
+            }
+
+            const mag = Math.hypot(c.vx, c.vy) || 1;
+            const tx = c.x - (c.vx / mag) * c.len;
+            const ty = c.y - (c.vy / mag) * c.len;
+            const tail = ctx.createLinearGradient(c.x, c.y, tx, ty);
+            tail.addColorStop(0, `rgba(255, 255, 255, ${0.9 * c.alpha})`);
+            tail.addColorStop(0.22, `rgba(${c.tint}, ${0.55 * c.alpha})`);
+            tail.addColorStop(1, "transparent");
+
+            ctx.strokeStyle = tail;
+            ctx.lineWidth = c.size * 1.45;
+            ctx.lineCap = "round";
+            ctx.beginPath();
+            ctx.moveTo(c.x, c.y);
+            ctx.lineTo(tx, ty);
+            ctx.stroke();
+
+            const coma = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, c.size * 5.5);
+            coma.addColorStop(0, `rgba(255, 255, 255, ${0.95 * c.alpha})`);
+            coma.addColorStop(0.35, `rgba(${c.tint}, ${0.42 * c.alpha})`);
+            coma.addColorStop(1, "transparent");
+            ctx.fillStyle = coma;
+            ctx.beginPath();
+            ctx.arc(c.x, c.y, c.size * 5.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Midnight celebration sparkles
         for (let i = sparkles.length - 1; i >= 0; i--) {
           const p = sparkles[i];
           p.x += p.vx;
